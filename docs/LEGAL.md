@@ -1,22 +1,34 @@
 # Cadre légal et règles d'usage
 
-> Ce n'est pas un avis juridique. C'est ce qu'on a constaté le 2026-12-02 et les règles qu'on s'impose.
+> Ce n'est pas un avis juridique : ce sont les constats du 2026-12-02 et les règles qu'on s'impose.
 
 ## Constats
 
-- **Pas d'API publique** CGR, et aucun accord d'utilisation.
-- **CGU du site, §4 Propriété intellectuelle** : toute reproduction totale ou partielle du contenu du site est interdite. Ça vise surtout un **site public** qui republierait la programmation, les affiches et les textes.
-- **Droit des bases de données** (Code de la propriété intellectuelle, art. L342-1) : l'extraction d'une partie substantielle d'une base est interdite sans autorisation.
-- **robots.txt** : `Disallow: /theaters/`. `/api/` n'est pas interdit. Le fichier n'est pas contraignant juridiquement, mais on le respecte : on ne crawle pas `/theaters/`.
-- Le tunnel d'achat (`achat.cgrcinemas.fr`) a **ses propres CGU** (`/<cinema>/cgu/`), **à lire pendant la phase 0**.
+**CGU de pathe.fr** (avril 2023, `media.pathe.fr/files/conditions/CGU.pdf`) :
+- **§4.1** : reproduction, téléchargement et diffusion du contenu interdits, **« sauf aux fins exclusives d'information pour un usage personnel et privé »**. **L'inclusion du contenu dans un site web ou une application tiers** est interdite sans autorisation.
+- **§4.3** : le **framing** (encadrement) du site est interdit.
+- **§4.4** : opposition à la fouille de textes et de données par IA générative (`TDM-RESERVATION: 1`). Ça ne nous concerne pas : on ne fait pas d'IA, mais on n'archive rien non plus.
+- **§5** : interdit d'utiliser le site à des **fins commerciales**, et de **contourner les mesures de sécurité ou d'authentification**.
+
+**robots.txt :**
+- `www.pathe.fr` : interdit `*language=`, `*/reserver/*`, `*/l/*`, `*/filters/*`… mais **pas `/api/`**.
+- `s.pathe.fr` : **`Disallow: /`**, donc aucun robot.
+
+**Protection technique :** Akamai Bot Manager sur `www` et `s`. Le plan de salle renvoie **403 à tout client qui n'est pas un navigateur**.
+
+## Pourquoi une extension respecte ce cadre
+
+- Elle s'exécute dans **ton** navigateur, sur **ta** session, quand **tu** la lances : c'est de l'usage personnel et privé (§4.1), pas un robot.
+- Elle ne republie rien ailleurs : pas de site tiers (§4.1), pas d'iframe (§4.3).
+- Elle **ne contourne pas** Akamai (§5) : elle fait les mêmes appels que la page officielle, depuis la même page, au rythme d'un humain.
 
 ## Règles qu'on s'impose
 
-1. **Usage personnel.** Repo privé, pas de mise en ligne publique sans en reparler (voire sans contacter CGR ou Webedia).
-2. **Appels à la demande seulement**, avec cache (voir ARCHITECTURE.md). Pas de crawl de tout le réseau, pas d'archivage.
-3. **User-Agent honnête**, par exemple `cgr-seances (usage personnel)`. On ne se fait pas passer pour un humain à des fins d'évasion.
-4. **Jamais de contournement** : pas de captcha résolu, pas de protection anti-bot contournée, pas de rotation d'IP.
-5. **Ne jamais bloquer de sièges** et ne jamais créer de panier pour lire un plan de salle.
-6. **L'achat reste sur CGR** : on renvoie toujours vers le lien officiel.
-7. Pas de logo ni de marque CGR dans l'interface, au-delà du nom des cinémas.
-8. Si CGR demande l'arrêt, on arrête.
+1. **Usage personnel.** Pas de publication sur le Chrome Web Store ou sur AMO sans en reparler ; le repo GitHub reste privé.
+2. **Aucun serveur** ne parle à Pathé. Pas de proxy, pas de crawl, pas de rotation d'IP, pas d'usurpation d'empreinte navigateur, pas de « solveur » Akamai.
+3. **Appels à la demande**, avec un budget et un cache (voir ARCHITECTURE.md). Rien en arrière-plan.
+4. Si on reçoit un **403 ou un 429**, on **s'arrête** et on prévient l'utilisateur, sans insister.
+5. **Jamais** de sélection de siège ni de création de commande par l'extension : lecture seule.
+6. L'achat se fait **toujours sur la page officielle**.
+7. Pas d'archivage des données (pas d'historique de remplissage stocké durablement).
+8. Si Pathé demande l'arrêt, on arrête.

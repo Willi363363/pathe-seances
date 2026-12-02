@@ -2,71 +2,62 @@
 
 ## Principe
 
-**Un seul écran.** Pas de navigation entre pages, et le changement de séance est instantané.
+**Un seul écran**, injecté par l'extension sur `s.pathe.fr`. On ne navigue pas entre des pages, et changer de séance est instantané.
 
 ## Parcours
 
-1. On arrive sur la page. Le **dernier cinéma choisi** est mémorisé (localStorage) ; sinon on le choisit (recherche par ville, puis géolocalisation en option).
-2. On choisit un **film** : liste des films programmés dans ce cinéma, triée par prochaine séance, avec recherche.
-   - Variante : choisir le film d'abord, puis le cinéma parmi ceux qui le passent (`participatingTheaters`).
-3. On choisit un **jour** : onglets Aujourd'hui, Demain, puis les jours suivants (selon `showtimesDates`).
-4. **Gauche** : la liste des séances. **Droite** : le plan de salle de la séance sélectionnée, par défaut la prochaine séance non expirée et non complète.
-5. Changer de séance avec un clic, ou ↑/↓ au clavier, recharge seulement le panneau droit.
-6. Le bouton **« Réserver sur CGR → »** ouvre le lien d'achat officiel.
+1. On clique sur l'icône de l'extension, puis « Ouvrir ». L'écran s'ouvre sur le **cinéma par défaut** (Odysseum).
+2. **Cinéma** : sélecteur avec recherche ; le dernier choisi est mémorisé.
+3. **Film** : films ayant des séances, triés par prochaine séance, avec recherche.
+4. **Jour** : onglets Aujourd'hui, Demain, puis les jours suivants (d'après `shows[slug].days`).
+5. **Gauche** : la liste des séances, avec leur jauge. **Droite** : le plan de la séance sélectionnée, par défaut la prochaine séance non complète.
+6. Clic ou ↑/↓ sur une séance : seul le panneau droit change.
+7. Le bouton **« Réserver cette séance »** ferme notre panneau et laisse la page officielle Pathé, sur la bonne séance.
 
-## Wireframe (desktop)
+## Wireframe
 
 ```
-┌────────────────────────────────────────────────────────────────────┐
-│ CGR Séances   [Cinéma: CGR Blagnac ▼]  [Film: Billie… ▼]          │
-│               [Mer 2] [Jeu 3] [Ven 4] [Sam 5] …                    │
-├──────────────────────────┬─────────────────────────────────────────┤
-│ SÉANCES                  │  14:10 · Salle 02 · VF                  │
-│                          │  ─────────── ÉCRAN ───────────          │
-│  10:45 ICE · 3D · VF     │   A ○○○○○○○○○○○○                        │
-│        ▓░░░░░░░░ 0%      │   B ○○○●●○○○○○○○                        │
-│  11:15 Salle 5 · VF      │   C ○○●●●●○○○○○○                        │
-│        ░░░░░░░░░ 0%      │   …                                     │
-│ ▶14:10 Salle 2 · VF      │   ○ libre  ● pris  ♿ PMR  × indispo     │
-│        ▓░░░░░░░░ 4%      │                                         │
-│  20:00 ICE · VF          │   150 places libres / 156               │
-│        █████████ COMPLET │   Mis à jour il y a 2 min  [↻]          │
-│                          │            [ Réserver sur CGR → ]       │
-└──────────────────────────┴─────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│ Pathé Séances  [Odysseum ▼]  [Violent Night 2 ▼]                      │
+│                [Mer 2] [Jeu 3] [Ven 4] [Sam 5] …          [✕ Fermer] │
+├────────────────────────────┬─────────────────────────────────────────┤
+│ SÉANCES        VF VOST IMAX│  22:15 · Salle 16 · VF · Confort        │
+│                            │  ───────────── ÉCRAN ─────────────      │
+│  17:30 Salle 16 · VF       │   A ○○○○○○○○○○○○○○●●○                   │
+│        ▓▓▓▓▓▓▓▓░ 89%       │   B ○○  ○○○○○○○○○○○○                    │
+│  19:50 Salle 9 · VF        │   …                                     │
+│        █████████ COMPLET   │   H ♿♿○○○○○○○○○○♿♿                     │
+│ ▶22:15 Salle 16 · VF       │                                         │
+│        ░░░░░░░░░ 1%        │   ○ libre  ● pris  ♿ PMR                 │
+│                            │   141 places libres / 143               │
+│                            │   Mis à jour il y a 30 s  [↻]           │
+│                            │        [ Réserver cette séance → ]      │
+└────────────────────────────┴─────────────────────────────────────────┘
 ```
 
 ## Liste des séances (gauche)
 
-Chaque ligne affiche :
-- l'**heure** en gros
-- la **salle**
-- des **badges** : VF/VOST, 3D, ICE, Atmos, PMR, AD
-- une **mini-jauge** de remplissage avec un code couleur : vert < 50 %, orange 50–85 %, rouge > 85 %
-- **COMPLET** quand la séance est pleine : ligne grisée, mais toujours cliquable pour voir le plan
-- les séances **passées** sont masquées, ou repliées dans un « Séances passées (3) »
-
-Filtres rapides en haut de la liste : `VF` `VOST` `3D` `ICE`.
+- Heure en gros, salle, badges (VF/VOST, IMAX, 4DX, PMR, Confort).
+- Une **jauge** `occupés / capacité`, alimentée par `/seating`. Couleurs : vert < 50 %, orange 50–85 %, rouge > 85 %, **COMPLET** quand il reste 0 place libre.
+- Tant que la jauge n'est pas chargée : squelette, ou « … ».
+- Séances passées masquées (« Séances passées (3) » repliable).
+- Filtres rapides : VF, VOST, IMAX, 4DX.
 
 ## Plan de salle (droite)
 
-> ⚠️ Deux modes (voir RESULTAT-TEST-PLAN-DE-SALLE.md) : **salle numérotée** → vrai plan ; **placement libre** (la majorité des salles classiques) → pas de plan possible, on affiche une grande jauge, le badge « Placement libre » et l'état OK / Presque complet / Complet.
-
-- L'écran est représenté en haut, avec les rangées étiquetées.
-- Couleurs : libre, pris, PMR, indisponible. Une légende est affichée, et le contraste respecte l'accessibilité (pas uniquement la couleur : des formes ○ ● ♿ ×).
-- Le total des places libres est affiché, avec l'heure de mise à jour et un bouton pour rafraîchir.
-- Rafraîchissement automatique toutes les 2 minutes tant que l'onglet est visible.
-- Pas de sélection de siège : on ne réserve pas ici.
+- Une grille `rowCount × colCount` dessinée en SVG ; les cases vides sont les allées. L'écran est en bas, comme sur Pathé.
+- États : libre ○, pris ●, PMR ♿, accompagnateur. Ils sont distincts **par la forme**, pas seulement par la couleur.
+- Total des places libres, heure de mise à jour et bouton ↻.
+- Rafraîchissement automatique toutes les 2 min, seulement si l'onglet est visible.
+- **Pas de sélection de siège** : on ne réserve pas dans notre interface.
 
 ## États
 
 | État | Affichage |
 |---|---|
-| Chargement | Squelettes (liste et grille) |
-| Aucune séance ce jour | « Pas de séance pour ce film ce jour-là », avec un lien vers le prochain jour qui en a |
-| Erreur API CGR | Bandeau « Données CGR indisponibles », bouton réessayer, données en cache si on en a |
-| Plan indisponible pour cette séance | Jauge % plus le bouton « Voir sur CGR » |
+| Chargement | Squelettes |
+| Aucune séance ce jour | Message, avec un lien vers le prochain jour qui a des séances |
+| Erreur `www` | Bandeau « Programme Pathé indisponible » et bouton Réessayer |
+| 401 sur le plan | On renouvelle le jeton une fois, puis on réessaie |
+| 403 ou 429 | « Pathé limite les requêtes, réessaie dans quelques minutes ». **Pas de nouvel essai automatique** |
 | Séance complète | Badge COMPLET, plan entièrement « pris » |
-
-## Mobile
-
-Sous 768 px, la liste passe en haut, en ruban horizontal de séances défilable, et le plan s'affiche en dessous.

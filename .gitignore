@@ -7,6 +7,6 @@ out/
 .DS_Store
 coverage/
 
-# Captures du test manuel (HAR, HTML) : peuvent contenir cookies/session
+# Captures brutes (HAR, JSON, HTML) : peuvent contenir cookies/jetons
 research/
 *.har

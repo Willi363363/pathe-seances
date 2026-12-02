@@ -1,72 +1,56 @@
 # Plan de développement
 
-Chaque phase a un **critère de fin vérifiable**. On ne passe pas à la suivante tant qu'il n'est pas rempli.
+Chaque phase a un **critère de fin vérifiable**.
 
 ---
 
-## Phase 0 : Spike plan de salle (bloquante)
+## Phase 0 : Spike extension (court)
 
-**But :** trouver une source fiable du plan de salle. Tout est détaillé dans [PLAN-DE-SALLE.md](PLAN-DE-SALLE.md).
+- [x] API séances `www.pathe.fr` identifiées et testées (voir API-PATHE.md)
+- [x] Plan de salle : `jwt/token` + `seatmap/…/map` + `order/…/seating`, en GET seulement, aucune commande créée
+- [x] Vérifié : bloqué côté serveur (Akamai 403), OK depuis une page `s.pathe.fr`, `www` lisible depuis `s` (CORS)
+- [ ] Extension minimale (WXT) : un content script sur `s.pathe.fr` qui fait `console.log` du plan d'une séance codée en dur
+- [ ] Tester Q4 (profil neuf) et Q5 (une dizaine d'appels `seating` à la suite)
+- [ ] Sauvegarder des fixtures anonymisées : `showtimes`, `map`, `seating`, dont une séance **IMAX** et une **4DX**
 
-- [x] Lire les CGU de `achat.cgrcinemas.fr` (usage privé non commercial autorisé)
-- [x] Piste A : `seatpreview` → non applicable à CGR (voir AUDIT-PLAN-DE-SALLE.md)
-- [x] **Test du tunnel d'achat** → ✅ validé, voir RESULTAT-TEST-PLAN-DE-SALLE.md
-- [ ] ~~Piste B : app mobile~~ (plus nécessaire, à garder en secours si le tunnel change)
-- [x] Piste C : aucun siège bloqué, pas de captcha, plan = `var seats` inline
-- [x] Q3 (c'est l'ID de la salle) · [x] Q4 (85/100)
-- [ ] Écrire un script `scripts/spike-seatmap.ts` qui sort un `SeatMap` JSON pour une séance réelle
-- [ ] Documenter le résultat dans PLAN-DE-SALLE.md et trancher Q1/Q2 dans DECISIONS.md
-
-**Fini quand :** une commande renvoie le plan d'une séance au bon format, sans panier ni captcha. Sinon, on a décidé formellement du repli.
+**Fini quand :** l'extension chargée en mode développeur affiche dans la console le plan d'une séance d'Odysseum.
 
 ---
 
-## Phase 1 : Socle et données
+## Phase 1 : Données
 
-- [ ] `create-next-app` (TypeScript, Tailwind, App Router, ESLint), avec Vitest et Zod
-- [ ] `lib/cgr/client.ts` : fetch avec User-Agent, timeout de 8 s, 1 retry
-- [ ] Schémas Zod et normalisation pour `scheduledMovies`, `movies`, `schedule`
-- [ ] Liste des cinémas à partir du sitemap (id, slug, nom, ville)
-- [ ] Route Handlers `/api/theaters`, `/api/movies`, `/api/schedule`, avec un cache TTL
-- [ ] Fixtures JSON réelles dans `tests/fixtures/` et tests de normalisation (tags → badges, journée de 3h à 3h, séances expirées, complet)
+- [ ] `lib/pathe/www.ts` : `cinemas()`, `shows(cinema)`, `showtimes(film, cinema, date)`
+- [ ] `lib/pathe/seatmap.ts` : `token()` (cache 2 h, renouvelé après un 401), `map()`, `seating()`
+- [ ] Schémas Zod et normalisation (badges, `refCmd` → ids, `seatType` → état)
+- [ ] Cache avec TTL et **file d'appels** (1 requête toutes les 500 ms au plus, arrêt sur 403 ou 429)
+- [ ] Tests Vitest sur les fixtures
 
-**Fini quand :** `GET /api/schedule?theaterId=P0692&movieId=312529&date=2026-12-02` renvoie des `Showtime[]` propres, et les tests passent.
-
----
-
-## Phase 2 : Adaptateur plan de salle
-
-- [ ] Implémenter l'adaptateur choisi en phase 0 dans `lib/cgr/seatmap/`
-- [ ] `/api/seatmap?showtimeId=…` avec un cache de 2 min
-- [ ] Un test avec fixture : le JSON (ou HTML) brut donne le bon `SeatMap`
-- [ ] Gestion d'erreur : la source est indisponible, on bascule sur `source: "estimated"`
-
-**Fini quand :** le plan d'une séance réelle s'affiche en JSON via l'API locale.
+**Fini quand :** les tests passent, et un script de dev affiche les séances de demain à Odysseum avec leurs places libres.
 
 ---
 
-## Phase 3 : Interface
+## Phase 2 : Interface
 
-- [ ] `TheaterPicker` (recherche, cinéma mémorisé), `MoviePicker`, `DayTabs`
-- [ ] `ShowtimeList` avec badges, jauge et COMPLET ; filtres VF/VOST/3D/ICE ; navigation ↑/↓
-- [ ] `SeatMap` en SVG, avec légende, total des places libres, heure de mise à jour et bouton « Réserver sur CGR »
-- [ ] Sélection par défaut : la prochaine séance non expirée et non complète
-- [ ] Préchargement du plan des séances voisines au survol
-- [ ] États : chargement, vide, erreur, plan indisponible (voir [UI.md](UI.md))
-- [ ] Responsive mobile
+- [ ] Panneau injecté en Shadow DOM, avec un bouton Fermer
+- [ ] `CinemaPicker` (Odysseum par défaut), `FilmPicker`, `DayTabs`
+- [ ] `ShowtimeList` avec badges, jauge, COMPLET et filtres ; navigation ↑/↓
+- [ ] `SeatMap` en SVG avec légende, nombre de places libres, horodatage, ↻
+- [ ] « Réserver cette séance » : ferme le panneau sur la bonne page `s.pathe.fr`
+- [ ] États : chargement, vide, erreurs, 403 ou 429 (voir UI.md)
 
-**Fini quand :** sur `localhost`, on choisit cinéma, film et jour, on change de séance en un clic, et le plan se met à jour en moins de 1 s quand il est en cache.
-
----
-
-## Phase 4 : Finitions
-
-- [ ] Rafraîchissement automatique (2 min, uniquement onglet visible)
-- [ ] Accessibilité : navigation clavier, contrastes, `aria-label` sur les sièges
-- [ ] README : installation et captures d'écran
-- [ ] Alerte (log ou bandeau) si un schéma Zod échoue, ce qui signale que CGR a changé son format
+**Fini quand :** sur Chrome, on choisit Odysseum, un film et un jour, on change de séance en un clic, et le plan se met à jour.
 
 ---
 
-## Plus tard (v2, voir DECISIONS.md)
-Comparaison multi-cinémas · alertes de places · PWA · mise en ligne, seulement après avoir relu LEGAL.md.
+## Phase 3 : Finitions
+
+- [ ] Popup : cinéma par défaut, bouton Ouvrir, raccourci clavier
+- [ ] Build Firefox
+- [ ] Accessibilité : clavier, contrastes, `aria-label` sur les sièges
+- [ ] Alerte si un schéma Zod échoue (Pathé a changé son format)
+- [ ] README : installation en mode développeur, captures
+
+---
+
+## Plus tard
+Bouton injecté sur `www.pathe.fr` · comparaison entre cinémas · alerte de places libérées (attention au budget d'appels).
