@@ -1,5 +1,7 @@
 # Plan de salle : le point dur
 
+> **Mise à jour 2026-12-02 : l'audit complet est dans [AUDIT-PLAN-DE-SALLE.md](AUDIT-PLAN-DE-SALLE.md).** Piste A éliminée (seatpreview non applicable à CGR), iframe bloquée (X-Frame-Options), piste C = voie principale avec un test manuel à faire.
+
 **Décision :** le plan de salle siège par siège est **obligatoire dès la v1**. C'est le panneau de droite.
 
 **Problème :** l'API publique du site (`schedule`) ne donne qu'un **pourcentage de remplissage**. Le plan de salle n'existe que dans le tunnel d'achat `achat.cgrcinemas.fr`, **après** l'étape de choix des tarifs.

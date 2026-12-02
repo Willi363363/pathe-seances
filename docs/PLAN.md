@@ -8,11 +8,12 @@ Chaque phase a un **critère de fin vérifiable**. On ne passe pas à la suivant
 
 **But :** trouver une source fiable du plan de salle. Tout est détaillé dans [PLAN-DE-SALLE.md](PLAN-DE-SALLE.md).
 
-- [ ] Lire les CGU de `achat.cgrcinemas.fr`
-- [ ] Piste A : paramètres de `seatpreview` dans le bundle BoxOffice
+- [x] Lire les CGU de `achat.cgrcinemas.fr` (usage privé non commercial autorisé)
+- [x] Piste A : `seatpreview` → non applicable à CGR (voir AUDIT-PLAN-DE-SALLE.md)
+- [ ] **Test manuel du tunnel achat** (HAR + HTML dans `research/`), voir AUDIT-PLAN-DE-SALLE.md
 - [ ] Piste B : observer l'app mobile CGR (mitmproxy sur son propre téléphone)
 - [ ] Piste C : observer à la main le tunnel d'achat après le choix des tarifs ; vérifier qu'**aucun siège n'est bloqué**
-- [ ] Vérifier Q3 (la capacité dans l'URL) et Q4 (la valeur quand la séance est complète)
+- [ ] Vérifier Q3 (la capacité dans l'URL) · [x] Q4 résolue (85/100)
 - [ ] Écrire un script `scripts/spike-seatmap.ts` qui sort un `SeatMap` JSON pour une séance réelle
 - [ ] Documenter le résultat dans PLAN-DE-SALLE.md et trancher Q1/Q2 dans DECISIONS.md
 

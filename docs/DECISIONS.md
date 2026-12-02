@@ -13,10 +13,10 @@
 
 ## Questions ouvertes
 
-- [ ] **Q1** Quelle source pour le plan de salle (piste A, B ou C) ? Elle n'existe peut-être pas sans panier. → résultat de la phase 0
+- [ ] **Q1** Quelle source pour le plan de salle ? Piste A (seatpreview) et iframe **éliminées**. Reste C (tunnel achat, test manuel à faire), puis B (app mobile). → voir [AUDIT-PLAN-DE-SALLE.md](AUDIT-PLAN-DE-SALLE.md)
 - [ ] **Q2** Si aucune piste propre n'existe : accepte-t-on le repli « plan estimé et lien CGR » (piste D) ?
 - [ ] **Q3** Le dernier segment de l'URL d'achat (`/156/`) est-il la capacité de la salle ?
-- [ ] **Q4** `occupancy.rate` vaut-il exactement 100 quand la séance est complète, ou existe-t-il un autre champ « soldout » ?
+- [x] **Q4** ~~Valeur quand c'est complet ?~~ → règle officielle du bundle : `<85` OK, `85–99` Presque complet, `≥100` Complet (voir AUDIT-PLAN-DE-SALLE.md)
 - [ ] **Q5** Choisit-on d'abord le cinéma (par défaut, mémorisé) ou d'abord le film ? Proposition : cinéma d'abord, avec une bascule possible.
 - [ ] **Q6** Multi-cinémas : comparer la même séance dans 2 ou 3 cinémas proches ? (v2)
 - [ ] **Q7** Alertes « il reste moins de N places » ou « une place s'est libérée » ? (v2, demande du polling, attention à la charge sur CGR)
