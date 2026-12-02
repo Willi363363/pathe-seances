@@ -49,6 +49,8 @@ Filtres rapides en haut de la liste : `VF` `VOST` `3D` `ICE`.
 
 ## Plan de salle (droite)
 
+> ⚠️ Deux modes (voir RESULTAT-TEST-PLAN-DE-SALLE.md) : **salle numérotée** → vrai plan ; **placement libre** (la majorité des salles classiques) → pas de plan possible, on affiche une grande jauge, le badge « Placement libre » et l'état OK / Presque complet / Complet.
+
 - L'écran est représenté en haut, avec les rangées étiquetées.
 - Couleurs : libre, pris, PMR, indisponible. Une légende est affichée, et le contraste respecte l'accessibilité (pas uniquement la couleur : des formes ○ ● ♿ ×).
 - Le total des places libres est affiché, avec l'heure de mise à jour et un bouton pour rafraîchir.

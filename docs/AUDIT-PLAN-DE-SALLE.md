@@ -1,5 +1,7 @@
 # Audit : récupérer le plan de salle CGR
 
+> ✅ **Testé le 2026-12-02 : la voie 1 fonctionne.** Résultats dans [RESULTAT-TEST-PLAN-DE-SALLE.md](RESULTAT-TEST-PLAN-DE-SALLE.md) : pas de blocage de siège, pas de captcha, plan = JSON `var seats` inline. Beaucoup de salles sont en **placement libre**, et n'ont donc pas de plan.
+
 > Analyse du **2026-12-02**, faite en lecture seule : requêtes GET, lecture des bundles JS et des en-têtes HTTP. **Aucun formulaire soumis, aucun panier créé.**
 > C'est la feature principale. Ce document liste **toutes** les voies possibles, ce qu'on a prouvé et ce qu'il reste à tester.
 

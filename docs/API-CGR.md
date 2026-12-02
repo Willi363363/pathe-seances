@@ -70,7 +70,7 @@ Champs utiles :
 | `startsAt` | Heure locale, sans fuseau |
 | `screen.name` | Nom de la salle |
 | `tags` | Version et format (voir ci-dessous) |
-| `occupancy.rate` | **Taux de remplissage en %**. Probablement `100` quand la séance est complète (à confirmer) |
+| `occupancy.rate` | **Taux de remplissage en %**. `<85` OK, `85–99` presque complet, `≥100` complet. ⚠️ Valeurs aberrantes observées (`-35`) : **borner à [0, 100]** |
 | `isExpired` | Séance passée |
 | `data.ticketing[0].urls[0]` | Lien court vers l'achat, `achat.cgrcinemas.fr/<slug>/r/<sessionId>` |
 
@@ -105,7 +105,7 @@ Hypothèses à vérifier :
 - `F629749` : l'ID du film dans le système de caisse (différent de l'ID Allociné)
 - `D1796217000` : le timestamp Unix de la séance
 - `VF` : la version
-- `156` : **peut-être la capacité de la salle**, ou un ID de salle ou de séance. Si c'est la capacité, on peut calculer `places libres ≈ 156 × (1 − rate/100)`
+- `156` : **l'ID de la salle** (vérifié : deux séances dans la même salle ICE ont toutes les deux `162`). Ce n'est pas la capacité
 
 Ce lien ouvre l'étape 2 du tunnel, « Sélection des places » : choix des tarifs, avec 9 places maximum par tarif.
 

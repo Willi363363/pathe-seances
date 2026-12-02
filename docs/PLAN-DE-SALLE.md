@@ -1,6 +1,6 @@
 # Plan de salle : le point dur
 
-> **Mise à jour 2026-12-02 : l'audit complet est dans [AUDIT-PLAN-DE-SALLE.md](AUDIT-PLAN-DE-SALLE.md).** Piste A éliminée (seatpreview non applicable à CGR), iframe bloquée (X-Frame-Options), piste C = voie principale avec un test manuel à faire.
+> **Mise à jour 2026-12-02 : l'audit complet est dans [AUDIT-PLAN-DE-SALLE.md](AUDIT-PLAN-DE-SALLE.md).** Piste A éliminée (seatpreview non applicable à CGR), iframe bloquée (X-Frame-Options), piste C **testée et validée** : voir [RESULTAT-TEST-PLAN-DE-SALLE.md](RESULTAT-TEST-PLAN-DE-SALLE.md).
 
 **Décision :** le plan de salle siège par siège est **obligatoire dès la v1**. C'est le panneau de droite.
 

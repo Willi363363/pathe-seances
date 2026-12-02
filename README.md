@@ -26,6 +26,7 @@ Sur cgrcinemas.fr, savoir s'il reste de la place à une séance demande plusieur
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | Feuille de route par phases, avec les critères de fin |
 | [docs/API-CGR.md](docs/API-CGR.md) | Les endpoints internes de cgrcinemas.fr trouvés en analysant le site |
+| [docs/RESULTAT-TEST-PLAN-DE-SALLE.md](docs/RESULTAT-TEST-PLAN-DE-SALLE.md) | ✅ **Le plan de salle est récupérable** : flux testé, format des sièges, salles numérotées ou non |
 | [docs/AUDIT-PLAN-DE-SALLE.md](docs/AUDIT-PLAN-DE-SALLE.md) | **Audit complet : toutes les voies pour obtenir le plan de salle** |
 | [docs/PLAN-DE-SALLE.md](docs/PLAN-DE-SALLE.md) | Le point dur : comment obtenir le plan de salle (pistes et risques) |
 | [docs/UI.md](docs/UI.md) | Parcours, écran unique, états d'interface |

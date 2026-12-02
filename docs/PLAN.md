@@ -10,10 +10,10 @@ Chaque phase a un **critère de fin vérifiable**. On ne passe pas à la suivant
 
 - [x] Lire les CGU de `achat.cgrcinemas.fr` (usage privé non commercial autorisé)
 - [x] Piste A : `seatpreview` → non applicable à CGR (voir AUDIT-PLAN-DE-SALLE.md)
-- [ ] **Test manuel du tunnel achat** (HAR + HTML dans `research/`), voir AUDIT-PLAN-DE-SALLE.md
-- [ ] Piste B : observer l'app mobile CGR (mitmproxy sur son propre téléphone)
-- [ ] Piste C : observer à la main le tunnel d'achat après le choix des tarifs ; vérifier qu'**aucun siège n'est bloqué**
-- [ ] Vérifier Q3 (la capacité dans l'URL) · [x] Q4 résolue (85/100)
+- [x] **Test du tunnel d'achat** → ✅ validé, voir RESULTAT-TEST-PLAN-DE-SALLE.md
+- [ ] ~~Piste B : app mobile~~ (plus nécessaire, à garder en secours si le tunnel change)
+- [x] Piste C : aucun siège bloqué, pas de captcha, plan = `var seats` inline
+- [x] Q3 (c'est l'ID de la salle) · [x] Q4 (85/100)
 - [ ] Écrire un script `scripts/spike-seatmap.ts` qui sort un `SeatMap` JSON pour une séance réelle
 - [ ] Documenter le résultat dans PLAN-DE-SALLE.md et trancher Q1/Q2 dans DECISIONS.md
 
