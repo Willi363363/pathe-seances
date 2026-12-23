@@ -18,7 +18,7 @@ On choisit un film, un cinéma et un nombre de places. L'extension regarde toute
 - **Places côte à côte**, de 1 à 6 : chaque séance dit s'il y en a assez, et si elles sont bien placées.
 - **Tous les jours d'un coup** : 87 séances sur deux semaines vérifiées en 32 secondes.
 - **Plan de la salle en direct**, avec les places conseillées. Il se met à jour tout seul.
-- **Tous les cinémas Pathé** de France.
+- **Tous les cinémas Pathé** de France au choix. Vérifié en détail à Odysseum (Montpellier), et plus rapidement à la Comédie (Montpellier), à Massy, au Palace et à La Villette (Paris).
 - **Réservation sur le site officiel** : un bouton ouvre la bonne séance. L'extension ne réserve et n'achète jamais rien.
 
 ## Installer

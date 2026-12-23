@@ -36,6 +36,7 @@ Une seule question : **où y a-t-il N places côte à côte, et quand ?** Tout l
 
 - L'écran est en bas, comme sur la page officielle.
 - L'état d'un siège se lit à sa **forme**, pas seulement à sa couleur : coche, contour, petit rond pointillé (trop isolé), croix.
+- Les places d'un même canapé sont reliées entre elles.
 - Mise à jour toutes les 2 min si l'onglet est visible.
 - Aucun siège n'est cliquable : on ne réserve pas ici.
 

@@ -30,11 +30,12 @@
 | D19 | La **forme des salles** est gardée 7 jours | Une seule requête par séance au lieu de deux |
 | D20 | La barre montre les places **libres**, et le vert est réservé aux **bonnes** places | On repère une bonne séance sans lire |
 | D21 | Un **script utilisateur** pour l'iPhone, avec le même écran | Safari n'accepte pas d'extension hors App Store |
+| D22 | Un **canapé** se prend en entier, sauf à deux dans un canapé de trois | Deux places qui se touchent peuvent être les moitiés de deux canapés différents : on ne serait pas ensemble |
 
 ## Questions ouvertes
 
 - [x] **Q1** Une séance complète a le statut `soldout` (vu le 2026-12-23, IMAX de 19:30). Il restait un siège marqué libre, mais la page officielle disait « séance complète » : `soldout` l'emporte donc sur le compte des sièges
-- [ ] **Q2** `seatType` : liste complète. L'IMAX et la 4DX d'Odysseum n'ont que des types déjà connus (vu le 2026-12-23). Restent duo, D-Box, sofa, trio et loge, dans d'autres cinémas
+- [ ] **Q2** `seatType` : liste complète. L'IMAX et la 4DX d'Odysseum n'ont que des types déjà connus (vu le 2026-12-23). `DUO` et `TRIO` vus à Massy et à La Villette, le même jour. Restent D-Box, sofa et loge
 - [x] **Q3** `map` et `seating` ne disent pas toujours la même chose : `map` compte aussi des sièges en cours d'achat (2026-12-23). On garde donc les deux pour la séance ouverte
 - [ ] **Q4** L'extension marche-t-elle sans « réchauffer » Akamai, par exemple ouverte directement sur `s.pathe.fr` dans un profil neuf ? À tester en phase 0
 - [x] **Q5** 87 séances sur 14 jours, environ 3 par seconde pendant 32 s : aucun 403 ni 429 (2026-12-23)

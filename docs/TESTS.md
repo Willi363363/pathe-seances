@@ -59,7 +59,7 @@ Puis, dans la console d'une page `s.pathe.fr` : `document.dispatchEvent(new Even
 
 ## Vérification sur le vrai site
 
-À faire une fois dans chaque navigateur, puis après chaque alerte « format ».
+À faire une fois dans chaque navigateur, puis après chaque alerte « format ». Sauf mention contraire, les essais ci-dessous ont été faits à **Odysseum (Montpellier)**.
 
 **Chrome, 2026-12-23 :** étapes 1 à 7 réussies. Mêmes places libres et mêmes sièges que la page officielle en salle 1 (138), 4DX (73) et IMAX (35) ; une séance `soldout` y est bien annoncée complète. Trois défauts trouvés et corrigés : écran caché par le menu de Pathé, séance sans aucune vente, statut `soldout`.
 
@@ -68,6 +68,8 @@ Puis, dans la console d'une page `s.pathe.fr` : `document.dispatchEvent(new Even
 **Chrome, version finale :** « Bien placées » garde 79 séances sur 14 jours, sans blocage. Les flèches et Échap répondent même quand le focus est sur la page de Pathé. « Réserver » ouvre la bonne séance, avec les mêmes sièges et le même nombre de places libres que la page officielle (salle 7, 94).
 
 **Firefox, même jour :** le bouton apparaît sur la page film ; la liste, le plan et les places conseillées s'affichent (étapes 1, 3 et 4).
+
+**Autres cinémas, Chrome, même jour :** la liste et le plan s'affichent à la Comédie, au Palace, à La Villette et à Massy. À la Comédie, mêmes sièges et même nombre de places que la page officielle (salle 2, 77). À Massy et à La Villette, l'extension conseillait deux moitiés de canapés différents : corrigé et couvert par les tests, **à revoir sur le vrai site**.
 
 **Restent à voir :** l'icône (étape 8), les étapes 2 et 5 à 8 dans Firefox, et de vrais téléphones.
 
@@ -79,6 +81,6 @@ Puis, dans la console d'une page `s.pathe.fr` : `document.dispatchEvent(new Even
    - [ ] même nombre de places libres ;
    - [ ] mêmes sièges pris ;
    - [ ] **même sens** : l'écran et la rangée A sont du même côté *(sinon : Q8, constante `SCREEN`)*.
-6. [ ] Refais l'étape 5 pour une séance **IMAX**, une **4DX** et une séance **presque complète**. Un siège marqué ★ est un type inconnu : note son type, affiché dans l'infobulle (Q2).
+6. [ ] Refais l'étape 5 pour une séance **IMAX**, une **4DX** et une séance **presque complète**. Refais-la aussi dans une salle à **canapés**. Un siège marqué ★ est un type inconnu : note son type, affiché dans l'infobulle (Q2).
 7. [ ] Ferme l'écran avec Échap : la page officielle marche normalement.
 8. [ ] Depuis un onglet quelconque, clique sur l'icône : l'écran s'ouvre.

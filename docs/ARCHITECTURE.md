@@ -67,7 +67,7 @@ tests/                         voir TESTS.md
 
 `libres = capacité − occupés`, où `occupés` est le plus grand de deux nombres : `seatsOccupied` (`/seating`), et le nombre de sièges marqués pris par `/map` **ou** `/seating`. Un statut inconnu compte comme pris. `seatsAvailable` n'est jamais utilisé, car il ne descend pas avec les ventes.
 
-- **Côte à côte** : des sièges libres qui se suivent dans une rangée. Une allée coupe la suite. Les places PMR et accompagnateur ne sont jamais proposées.
+- **Côte à côte** : des sièges libres qui se suivent dans une rangée. Une allée coupe la suite. Les places PMR et accompagnateur ne sont jamais proposées, ni deux moitiés de canapés différents.
 - **Conseillées** : les plus proches du centre, aux deux tiers de la salle. C'est une habitude de spectateur, pas une norme.
 - **La liste** pose les places vendues sur la forme de la salle, déjà connue. **La séance ouverte** relit les deux sources, et corrige la liste si besoin.
 

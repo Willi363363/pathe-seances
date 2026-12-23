@@ -100,7 +100,8 @@ En-tête : `Authorization: Bearer <token>`. Sans jeton, la réponse est **401**.
 | `rowIndex`, `seatIndex` | Position dans la grille (`rowCount × colCount`). Les trous = allées |
 | `rowName` + `seatName` | Libellé, par exemple `A15` |
 | `status` | **`0` = libre, `1` = occupé** (observé : A15 et A16 occupés) |
-| `seatType` | `STD` standard, `DIS` PMR (fauteuil roulant), `NON` (pas un siège : à confirmer). Probablement aussi des valeurs duo, D-Box, sofa, selon les flags `is*Seats` |
+| `seatType` | `STD` standard, `DIS` PMR (fauteuil roulant), `DUO` et `TRIO` canapé de deux ou trois places (vus à Massy et à La Villette), `NON` pas un siège. Probablement aussi des valeurs D-Box, sofa, loge, selon les flags `is*Seats` |
+| `seatSide` | Place dans un canapé : `L` à gauche, `M` au milieu, `R` à droite. `null` pour un fauteuil |
 | `companion` | Place accompagnateur PMR |
 | `seatsAvailable` | ⚠️ **Ne descend pas avec les ventes** : 143 alors que 2 places étaient prises. À ne pas utiliser |
 
