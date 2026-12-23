@@ -41,7 +41,7 @@ export interface Showtime {
   booking: { ref: SessionRef; url: string } | null;
 }
 
-export type SeatKind = "standard" | "wheelchair" | "companion" | "special";
+export type SeatKind = "standard" | "sofa" | "wheelchair" | "companion" | "special";
 
 export interface Seat {
   row: number;
@@ -51,6 +51,8 @@ export interface Seat {
   kind: SeatKind;
   /** Type brut de Pathé (« STD », « DIS »…), affiché pour les sièges spéciaux. */
   type: string;
+  /** Dans le même canapé que la place de gauche. */
+  linked: boolean;
   taken: boolean;
 }
 

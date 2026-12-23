@@ -6,7 +6,7 @@ interface Entry {
 }
 
 /** À augmenter quand la forme des valeurs mises en cache change. */
-const PREFIX = "cache:v2:";
+const PREFIX = "cache:v3:";
 
 /** Cache avec durée de vie, au-dessus d'un `KeyValueStore`. */
 export class TtlCache {

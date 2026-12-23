@@ -14,7 +14,7 @@ const IDEAL_DEPTH = 2 / 3;
 
 /** Les emplacements fauteuil roulant et accompagnateur ne sont jamais proposés. */
 const isOffered = (seat: Seat) =>
-  !seat.taken && (seat.kind === "standard" || seat.kind === "special");
+  !seat.taken && seat.kind !== "wheelchair" && seat.kind !== "companion";
 
 /** Suites de places libres qui se touchent. Une allée ou une case vide coupe la suite. */
 export function freeRuns(plan: SeatPlan): Seat[][] {
@@ -32,9 +32,20 @@ export function freeRuns(plan: SeatPlan): Seat[][] {
   return runs;
 }
 
+/** Ces places laissent-elles une partie d'un canapé à quelqu'un d'autre ? */
+function splitsSofa(plan: SeatPlan, seats: Seat[]): boolean {
+  const last = seats.at(-1)!;
+  const next = plan.seats.find((seat) => seat.row === last.row && seat.col === last.col + 1);
+  return seats[0]!.linked || Boolean(next?.linked);
+}
+
+/** Plusieurs places d'un seul et même canapé. */
+const inOneSofa = (seats: Seat[]) => seats.length > 1 && seats.slice(1).every((s) => s.linked);
+
 /**
  * Les `count` places côte à côte les mieux situées : centrées, vers les deux tiers de la salle.
  * `null` s'il n'y en a pas. C'est une convention de spectateur, pas une norme.
+ * Un canapé se prend en entier, sauf à deux dans un canapé de trois.
  */
 export function bestBlock(plan: SeatPlan, count: number): Block | null {
   const cols = plan.seats.map((seat) => seat.col);
@@ -49,10 +60,12 @@ export function bestBlock(plan: SeatPlan, count: number): Block | null {
   for (const run of freeRuns(plan)) {
     for (let start = 0; start + count <= run.length; start++) {
       const seats = run.slice(start, start + count);
+      const splits = splitsSofa(plan, seats);
+      if (splits && !inOneSofa(seats)) continue;
       const side = Math.abs((seats[0]!.col + seats.at(-1)!.col) / 2 - middle) / halfWidth;
       const depth = 1 - seats[0]!.row / lastRow;
       // Être trop près de l'écran gêne plus qu'être un peu décalé.
-      const distance = Math.hypot(side, 1.5 * (depth - IDEAL_DEPTH));
+      const distance = Math.hypot(side, 1.5 * (depth - IDEAL_DEPTH)) + (splits ? 1 : 0);
       const spot = spotOf(side, depth);
       const better =
         spot === "good" && best?.spot !== "good"

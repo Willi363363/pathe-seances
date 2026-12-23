@@ -15,6 +15,7 @@ const SCREEN_HEIGHT = 34;
 
 const KIND_LABEL = {
   standard: "",
+  sofa: "place en canapé",
   wheelchair: "emplacement fauteuil roulant",
   companion: "place accompagnateur",
   special: "siège spécial",
@@ -36,7 +37,7 @@ type Mark = "taken" | "free" | "alone" | "picked";
  */
 export function SeatShape({ kind, mark }: { kind: Seat["kind"]; mark: Mark }) {
   const size = mark === "alone" ? SEAT - 6 : SEAT;
-  const symbol = { standard: "", wheelchair: "♿", companion: "A", special: "★" }[kind];
+  const symbol = { standard: "", sofa: "", wheelchair: "♿", companion: "A", special: "★" }[kind];
   return (
     <g class={`seat ${kind} ${mark}`}>
       <rect
@@ -44,7 +45,7 @@ export function SeatShape({ kind, mark }: { kind: Seat["kind"]; mark: Mark }) {
         y={-size / 2}
         width={size}
         height={size}
-        rx={kind === "standard" ? 6 : 2}
+        rx={kind === "standard" || kind === "sofa" ? 6 : 2}
       />
       {mark === "taken" && <path d="M-4 -4 L4 4 M4 -4 L-4 4" />}
       {mark === "picked" && <path d="M-5 0 L-1.5 4 L5 -4" />}
@@ -56,6 +57,17 @@ export function SeatShape({ kind, mark }: { kind: Seat["kind"]; mark: Mark }) {
     </g>
   );
 }
+
+/** Relie une place de canapé à sa voisine de gauche. */
+const SofaLink = ({ taken }: { taken: boolean }) => (
+  <rect
+    class={`sofa-link ${taken ? "taken" : ""}`}
+    x={-CELL / 2 - (CELL - SEAT) / 2}
+    y={-4}
+    width={CELL - SEAT}
+    height={8}
+  />
+);
 
 interface Props {
   plan: SeatPlan;
@@ -118,6 +130,7 @@ export function SeatMap({ plan, block, together }: Props) {
           aria-label={describeSeat(seat)}
         >
           <title>{describeSeat(seat)}</title>
+          {seat.linked && <SofaLink taken={seat.taken} />}
           <SeatShape kind={seat.kind} mark={markOf(seat)} />
         </g>
       ))}
@@ -165,6 +178,18 @@ export function SeatLegend({ plan, block, together }: Props) {
             {item.label}
           </li>
         ))}
+      {has("sofa") && (
+        <li>
+          <svg class="wide" viewBox="-10 -10 44 20" aria-hidden="true">
+            <SeatShape kind="sofa" mark="free" />
+            <g transform={`translate(${CELL} 0)`}>
+              <SofaLink taken={false} />
+              <SeatShape kind="sofa" mark="free" />
+            </g>
+          </svg>
+          canapé
+        </li>
+      )}
     </ul>
   );
 }

@@ -2,18 +2,21 @@ import { fillLayout } from "@/lib/pathe/normalize";
 import type { SeatKind, SeatPlan } from "@/lib/pathe/types";
 
 const KINDS: Record<string, SeatKind> = { w: "wheelchair", c: "companion", "*": "special" };
+const SOFA = "[-]{=}";
 
 /**
  * Une salle dessinée au clavier, le fond en premier et l'écran après la dernière ligne :
  * « . » libre, « x » pris, « w » fauteuil roulant, « c » accompagnateur, « * » spécial,
- * espace = allée.
+ * « [-] » canapé libre, « {=} » canapé pris, espace = allée.
  */
 export function room(drawing: string[]): SeatPlan {
   const cells = drawing.flatMap((line, row) =>
     [...line].flatMap((cell, col) => (cell === " " ? [] : [{ cell, row, col }])),
   );
   const name = (row: number) => String.fromCharCode(65 + row);
-  const taken = cells.filter(({ cell }) => cell === "x").map(({ row, col }) => `${row}:${col}`);
+  const taken = cells
+    .filter(({ cell }) => "x{=}".includes(cell))
+    .map(({ row, col }) => `${row}:${col}`);
   return fillLayout(
     {
       room: "",
@@ -24,8 +27,9 @@ export function room(drawing: string[]): SeatPlan {
         row,
         col,
         label: `${name(row)}${col + 1}`,
-        kind: KINDS[cell] ?? "standard",
+        kind: SOFA.includes(cell) ? "sofa" : (KINDS[cell] ?? "standard"),
         type: "STD",
+        linked: "-]=}".includes(cell),
       })),
       capacity: cells.length,
     },

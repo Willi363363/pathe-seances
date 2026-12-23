@@ -240,7 +240,7 @@ describe("jeton", () => {
     await settle(seats.plan(REF));
     await settle(seats.quickPlan(SHOWTIME));
     const keys = await store.keys();
-    expect(keys).toEqual(["cache:v2:layout:3335:Salle 16:143"]);
+    expect(keys).toEqual(["cache:v3:layout:3335:Salle 16:143"]);
     const saved = JSON.stringify(await store.get(keys[0]!));
     expect(saved).not.toContain("jeton");
     expect(saved).not.toContain("taken");
@@ -293,7 +293,7 @@ describe("cache", () => {
     await store.set("cache:v1:vieux", { value: 0, expiresAt: Infinity });
     vi.advanceTimersByTime(1_000);
     await cache.purge();
-    expect(await store.keys()).toEqual(["cache:v2:long", "prefs"]);
+    expect(await store.keys()).toEqual(["cache:v3:long", "prefs"]);
   });
 });
 

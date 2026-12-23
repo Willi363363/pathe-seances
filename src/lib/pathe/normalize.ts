@@ -73,9 +73,10 @@ export function toOccupancy(raw: RawSeating): Occupancy {
   };
 }
 
-function seatKind(type: string, companion: boolean): SeatKind {
+function seatKind(type: string, companion: boolean, inSofa: boolean): SeatKind {
   if (type === "DIS") return "wheelchair";
   if (companion) return "companion";
+  if (inSofa) return "sofa";
   return type === "STD" ? "standard" : "special";
 }
 
@@ -93,8 +94,9 @@ export function toRoomLayout(map: RawSeatMap): RoomLayout {
       row: raw.rowIndex,
       col: raw.seatIndex,
       label: `${raw.rowName ?? ""}${raw.seatName ?? ""}` || position(raw.rowIndex, raw.seatIndex),
-      kind: seatKind(raw.seatType, raw.companion ?? false),
+      kind: seatKind(raw.seatType, raw.companion ?? false, Boolean(raw.seatSide)),
       type: raw.seatType,
+      linked: raw.seatSide === "M" || raw.seatSide === "R",
     });
   }
   return {

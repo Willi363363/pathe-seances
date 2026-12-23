@@ -49,4 +49,29 @@ describe("places côte à côte", () => {
   it("ne trouve rien dans une salle sans siège", () => {
     expect(bestBlock(room([]), 2)).toBeNull();
   });
+
+  describe("canapés", () => {
+    it("ne propose jamais deux moitiés de canapés différents", () => {
+      expect(labels(["[][][]"], 2)).toBe("A3 et A4 back");
+      expect(labels(["{][}"], 2)).toBeNull();
+      expect(labels([".[}"], 2)).toBeNull();
+    });
+
+    it("prend des canapés entiers, complétés par des fauteuils", () => {
+      expect(labels(["[][]"], 3)).toBeNull();
+      expect(labels(["[-]"], 3)).toBe("A1 à A3 back");
+      expect(labels(["[]."], 3)).toBe("A1 à A3 back");
+      expect(labels(["[][]"], 4)).toBe("A1 à A4 back");
+    });
+
+    it("à deux, ne partage un canapé de trois que s'il ne reste rien de mieux", () => {
+      expect(labels(["[-]{}"], 2)).toMatch(/^A2 et A3/);
+      expect(labels(["{}[-]{}[]"], 2)).toMatch(/^A8 et A9/);
+    });
+
+    it("n'envoie pas une personne seule dans un canapé", () => {
+      expect(labels(["[]{]"], 1)).toBeNull();
+      expect(labels(["[]xx."], 1)).toMatch(/^A5/);
+    });
+  });
 });

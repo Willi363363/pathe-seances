@@ -412,6 +412,12 @@ h1 {
   stroke-width: 1.5;
   fill: rgb(76 203 134 / 0.16);
 }
+.sofa-link {
+  fill: var(--good);
+}
+.sofa-link.taken {
+  fill: #323746;
+}
 .seat text {
   font-size: 12px;
   fill: var(--text);
@@ -479,6 +485,9 @@ h1 {
 .legend svg {
   width: 20px;
   height: 20px;
+}
+.legend svg.wide {
+  width: 44px;
 }
 .app .headline {
   margin-top: 8px;

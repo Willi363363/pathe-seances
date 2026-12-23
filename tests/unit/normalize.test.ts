@@ -164,6 +164,18 @@ describe("plan de salle", () => {
     ]);
   });
 
+  it("relie les places d'un même canapé", () => {
+    const map = structuredClone(raw.seatMap);
+    const row = map.maps[0]!.seats[0]!;
+    Object.assign(row[0]!, { seatType: "DUO", seatSide: "L" });
+    Object.assign(row[1]!, { seatType: "DUO", seatSide: "R" });
+    const seats = toSeatPlan(parseMap(map), occupancy, 0).seats.slice(0, 2);
+    expect(seats.map(({ kind, linked }) => [kind, linked])).toEqual([
+      ["sofa", false],
+      ["sofa", true],
+    ]);
+  });
+
   it("n'utilise pas seatsAvailable, qui ne descend pas avec les ventes", () => {
     const map = structuredClone(raw.seatMap);
     map.maps[0]!.seatsAvailable = 999;

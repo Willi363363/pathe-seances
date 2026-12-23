@@ -41,7 +41,10 @@ export const SPOT_LABEL: Record<Spot, string> = {
 
 /** Pourquoi des places restent sans convenir. */
 export function apartLabel(plan: SeatPlan, together: number): string {
-  if (together === 1) return "Places PMR seulement";
+  if (together === 1) {
+    const sofaLeft = plan.seats.some((seat) => seat.kind === "sofa" && !seat.taken);
+    return sofaLeft ? "Canapés seulement" : "Places PMR seulement";
+  }
   return plan.free < together ? "Pas assez de places" : "Places séparées";
 }
 

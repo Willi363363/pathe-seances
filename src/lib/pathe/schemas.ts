@@ -60,6 +60,8 @@ const rawSeatSchema = z.object({
   seatType: z.string(),
   status: z.number(),
   companion: z.boolean().nullish(),
+  /** Place dans un canapé : « L » à gauche, « M » au milieu, « R » à droite. */
+  seatSide: z.string().nullish(),
 });
 
 export const seatMapSchema = z.object({
