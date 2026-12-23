@@ -25,8 +25,8 @@ const nobody = { occupied: 0, takenPositions: [] };
 describe("cinémas et films", () => {
   it("trie les cinémas par nom et garde la ville", () => {
     expect(toCinemas(cinemasSchema.parse(raw.cinemas))).toEqual([
-      { slug: "cinema-pathe-angers", name: "Pathé Angers", city: "angers" },
-      { slug: "cinema-pathe-odysseum", name: "Pathé Odysseum", city: "montpellier" },
+      { slug: "cinema-pathe-angers", name: "Pathé Angers", city: "Angers" },
+      { slug: "cinema-pathe-odysseum", name: "Pathé Odysseum", city: "Montpellier" },
     ]);
   });
 
@@ -76,13 +76,14 @@ describe("séances", () => {
 
   it("lit la séance documentée", () => {
     expect(parse()).toEqual({
-      id: "231809",
+      id: "V3335S231809",
       startsAt: "2026-12-03 22:15:00",
       endsAt: "2026-12-04 00:25:00",
       salesEndAt: Date.parse("2026-12-03T21:35:00Z"),
       badges: ["VF", "Confort", "PMR"],
       room: "Salle 16",
       capacity: 143,
+      soldOut: false,
       unusualStatus: null,
       booking: {
         ref: { cinemaId: "3335", sessionId: "231809" },
@@ -99,7 +100,14 @@ describe("séances", () => {
   });
 
   it("montre un statut inhabituel au lieu de le deviner", () => {
-    expect(parse({ status: "soldout" }).unusualStatus).toBe("soldout");
+    expect(parse({ status: "inconnu" })).toMatchObject({
+      soldOut: false,
+      unusualStatus: "inconnu",
+    });
+  });
+
+  it("reconnaît une séance dont Pathé a fermé les ventes", () => {
+    expect(parse({ status: "soldout" })).toMatchObject({ soldOut: true, unusualStatus: null });
   });
 
   it("reste lisible sans capacité ni lien de réservation", () => {
@@ -174,4 +182,9 @@ describe("plan de salle", () => {
       freeWheelchair: 0,
     });
   });
+});
+
+it("accepte une séance dont aucune place n'est vendue", () => {
+  const [seating] = seatingSchema.parse([{ seatsOccupied: 0, seats: null }]);
+  expect(toOccupancy(seating!)).toEqual({ occupied: 0, takenPositions: [] });
 });

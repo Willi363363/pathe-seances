@@ -1,7 +1,9 @@
+import type { RefObject } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { type PatheError, toPatheError } from "../lib/errors";
 import { LIVE_TTL_MS, type SeatClient } from "../lib/pathe/seatmap";
 import type { SeatPlan, Showtime } from "../lib/pathe/types";
+import type { WwwClient } from "../lib/pathe/www";
 
 export interface Async<T> {
   data: T | null;
@@ -47,62 +49,151 @@ export function useNow(periodMs = 10_000): number {
   return now;
 }
 
-/** Places occupées connues d'une séance ; `"error"` si la jauge n'a pas pu être lue. */
-export type Gauge = { occupied: number; capacity: number | null } | "error";
+/** Ouvriers en parallèle. Il reste toujours une place dans la file pour un clic (lib/queue.ts). */
+const LIST_WORKERS = 3;
+/** Plus lent quand on parcourt tous les jours : la recherche peut dépasser cent séances. */
+const SCAN_WORKERS = 2;
 
-/**
- * Jauges de la liste, une séance après l'autre. La boucle attend chaque réponse avant de
- * demander la suivante : un clic sur une séance passe donc après une jauge au plus.
- * Un 403 ou un 429 arrête la boucle.
- */
-export function useGauges(seats: SeatClient, showtimes: Showtime[], attempt: number) {
-  const [gauges, setGauges] = useState<Record<string, Gauge>>({});
-  const [limited, setLimited] = useState<PatheError | null>(null);
-  const setGauge = useCallback(
-    (id: string, gauge: Gauge) => setGauges((previous) => ({ ...previous, [id]: gauge })),
-    [],
-  );
+/** Fait passer `items` dans `work`, à quelques-uns de front, tant que `keepGoing` dit oui. */
+function runPool<T>(
+  items: readonly T[],
+  workers: number,
+  keepGoing: () => boolean,
+  work: (item: T) => Promise<void>,
+): void {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length && keepGoing()) await work(items[next++]!);
+  };
+  for (let i = 0; i < workers; i++) void worker();
+}
 
-  const bookable = showtimes.filter((showtime) => showtime.booking);
-  const ids = bookable.map((showtime) => showtime.id).join();
+/** Séances d'un jour, ou l'erreur qui les remplace. */
+export type DaySchedule = Showtime[] | PatheError;
+
+/** Séances des jours demandés, dans l'ordre. Une clé absente du résultat est en chargement. */
+export function useSchedule(
+  www: WwwClient,
+  cinemaSlug: string,
+  filmSlug: string | null,
+  days: readonly string[],
+  attempt: number,
+  paused: boolean,
+) {
+  const [schedule, setSchedule] = useState<Record<string, DaySchedule>>({});
+  const keyOf = (day: string) => `${cinemaSlug}/${filmSlug}/${day}`;
+  const wanted = filmSlug ? days.map(keyOf).join() : "";
   useEffect(() => {
+    if (!filmSlug || paused) return;
     let current = true;
-    setLimited(null);
-    void (async () => {
-      for (const { id, booking, capacity } of bookable) {
+    let blocked = false;
+    runPool(
+      days,
+      SCAN_WORKERS,
+      () => current && !blocked,
+      async (day) => {
+        let result: DaySchedule;
         try {
-          const { occupied } = await seats.occupancy(booking!.ref);
-          if (!current) return;
-          setGauge(id, { occupied, capacity });
+          result = await www.showtimes(filmSlug, cinemaSlug, day);
         } catch (error) {
-          if (!current) return;
-          setGauge(id, "error");
-          const failure = toPatheError(error);
-          if (failure.kind === "limited") {
-            setLimited(failure);
-            // Les suivantes ne seront pas demandées : elles ne sont plus « en chargement ».
-            setGauges((previous) => ({
-              ...Object.fromEntries(bookable.map((showtime) => [showtime.id, "error" as const])),
-              ...previous,
-            }));
-            return;
-          }
+          result = toPatheError(error);
+          blocked = result.kind === "limited";
         }
-      }
-    })();
+        setSchedule((previous) => ({ ...previous, [keyOf(day)]: result }));
+      },
+    );
     return () => {
       current = false;
     };
-  }, [seats, ids, attempt]);
-
-  return { gauges, setGauge, limited };
+    // `wanted` résume le cinéma, le film et les jours.
+  }, [www, wanted, attempt, paused]);
+  return (day: string): DaySchedule | undefined => schedule[keyOf(day)];
 }
 
-/** En parcourant la liste au clavier, on ne charge que la séance où l'on s'arrête. */
+/** Plan connu d'une séance ; `"error"` s'il n'a pas pu être lu. */
+export type Known = SeatPlan | "error";
+
+/** Au-delà, une séance revue dans la liste est redemandée. */
+const STALE_MS = 10 * 60_000;
+
+/**
+ * Plans des séances listées, dans l'ordre de la liste. Un 403 ou un 429 arrête tout.
+ * Les plans déjà connus restent affichés quand on change de jour ou de film.
+ */
+export function useSeatPlans(
+  seats: SeatClient,
+  showtimes: readonly Showtime[],
+  attempt: number,
+  options: { scan: boolean; paused: boolean },
+) {
+  const [plans, setPlans] = useState<Record<string, Known>>({});
+  const [limited, setLimited] = useState<PatheError | null>(null);
+  const latest = useRef(plans);
+  latest.current = plans;
+
+  const setPlan = useCallback(
+    (id: string, plan: SeatPlan) => setPlans((previous) => ({ ...previous, [id]: plan })),
+    [],
+  );
+
+  const bookable = showtimes.filter((showtime) => showtime.booking && !showtime.soldOut);
+  const ids = bookable.map((showtime) => showtime.id).join();
+  const { scan, paused } = options;
+  useEffect(() => {
+    setLimited(null);
+    if (paused) return;
+    let current = true;
+    let blocked = false;
+    const missing = bookable.filter(({ id }) => {
+      const known = latest.current[id];
+      return !known || known === "error" || Date.now() - known.fetchedAt > STALE_MS;
+    });
+    const markError = (ids: string[]) =>
+      setPlans((previous) => ({
+        ...Object.fromEntries(ids.map((id) => [id, "error" as const])),
+        ...previous,
+      }));
+    runPool(
+      missing,
+      scan ? SCAN_WORKERS : LIST_WORKERS,
+      () => current && !blocked,
+      async (showtime) => {
+        const { id } = showtime;
+        try {
+          const plan = await seats.quickPlan(showtime);
+          // Le plan complet a pu arriver entre-temps : il est plus sûr, on le garde.
+          setPlans((previous) => {
+            const known = previous[id];
+            const newer = known && known !== "error" && known.fetchedAt >= plan.fetchedAt;
+            return newer ? previous : { ...previous, [id]: plan };
+          });
+        } catch (error) {
+          const failure = toPatheError(error);
+          if (failure.kind !== "limited") return markError([id]);
+          blocked = true;
+          if (!current) return;
+          setLimited(failure);
+          // Les suivantes ne seront pas demandées : elles ne sont plus « en chargement ».
+          markError(missing.map((showtime) => showtime.id));
+        }
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [seats, ids, attempt, scan, paused]);
+
+  return { plans, setPlan, limited };
+}
+
+/** En parcourant la liste au clavier, on ne vérifie que la séance où l'on s'arrête. */
 const SETTLE_MS = 200;
 
-/** Plan de la séance sélectionnée, rafraîchi toutes les 2 min tant que l'onglet est visible. */
-export function useSeatPlan(
+/**
+ * Tient à jour le plan de la séance ouverte : plan complet à l'ouverture, puis toutes les 2 min
+ * tant que l'onglet est visible. Le résultat passe par `onPlan`.
+ */
+export function useLivePlan(
   seats: SeatClient,
   showtime: Showtime | null,
   attempt: number,
@@ -111,10 +202,9 @@ export function useSeatPlan(
   const id = showtime?.booking ? showtime.id : null;
   const [state, setState] = useState<{
     id: string | null;
-    plan: SeatPlan | null;
     error: PatheError | null;
     busy: boolean;
-  }>({ id: null, plan: null, error: null, busy: false });
+  }>({ id: null, error: null, busy: false });
   /** Relit la séance affichée sans passer par le cache. */
   const reload = useRef<(() => void) | null>(null);
   const refresh = useCallback(() => reload.current?.(), []);
@@ -130,22 +220,19 @@ export function useSeatPlan(
     const load = async (fresh: boolean) => {
       clearTimeout(timer);
       stopped = false;
-      setState((s) =>
-        s.id === id ? { ...s, busy: true } : { id, plan: null, error: null, busy: true },
-      );
+      setState((s) => ({ id, error: s.id === id ? s.error : null, busy: true }));
       try {
         const plan = await seats.plan(ref, { fresh });
         if (!current) return;
         loadedAt = Date.now();
-        setState({ id, plan, error: null, busy: false });
+        setState({ id, error: null, busy: false });
         onPlan(id, plan);
       } catch (error) {
         if (!current) return;
-        const failure = toPatheError(error);
         // Pas de nouvel essai automatique après une erreur : c'est à la personne de décider.
+        // Le dernier plan connu reste à l'écran, avec son heure.
         stopped = true;
-        // On garde le dernier plan connu à l'écran, avec son heure.
-        setState((s) => ({ id, plan: s.id === id ? s.plan : null, error: failure, busy: false }));
+        setState({ id, error: toPatheError(error), busy: false });
         return;
       }
       timer = setTimeout(refreshIfVisible, LIVE_TTL_MS);
@@ -170,9 +257,63 @@ export function useSeatPlan(
 
   const mine = state.id === id;
   return {
-    plan: mine ? state.plan : null,
     error: mine ? state.error : null,
     busy: id !== null && (!mine || state.busy),
     refresh,
   };
+}
+
+/** Vrai quand la liste et le plan ne tiennent pas côte à côte. */
+const NARROW = "(max-width: 839px)";
+
+export function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => matchMedia(NARROW).matches);
+  useEffect(() => {
+    const query = matchMedia(NARROW);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
+
+/**
+ * Tant que `active`, le bouton « Retour » du téléphone appelle `onBack` au lieu de quitter la page.
+ */
+export function useBackButton(active: boolean, onBack: () => void) {
+  const latest = useRef(onBack);
+  latest.current = onBack;
+  useEffect(() => {
+    if (!active) return;
+    history.pushState(history.state, "");
+    const onPopState = (event: PopStateEvent) => {
+      // Ce retour ne regarde que nous : l'application de Pathé ne doit pas y réagir.
+      event.stopImmediatePropagation();
+      latest.current();
+    };
+    addEventListener("popstate", onPopState, { capture: true });
+    return () => removeEventListener("popstate", onPopState, { capture: true });
+  }, [active]);
+}
+
+/**
+ * Traite aussi les touches qui arrivent hors de l'écran. En se chargeant, la page de Pathé peut
+ * garder ou reprendre le focus : Échap et les flèches doivent marcher quand même.
+ */
+export function useOutsideKeys(
+  root: RefObject<HTMLElement | null>,
+  onKeyDown: (event: KeyboardEvent) => void,
+) {
+  const latest = useRef(onKeyDown);
+  latest.current = onKeyDown;
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => {
+      if (root.current && event.composedPath().includes(root.current)) return;
+      latest.current(event);
+      if (event.defaultPrevented) event.stopImmediatePropagation();
+    };
+    addEventListener("keydown", listener, { capture: true });
+    return () => removeEventListener("keydown", listener, { capture: true });
+  }, []);
 }

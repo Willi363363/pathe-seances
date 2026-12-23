@@ -5,8 +5,12 @@ import { type BrowserContext, chromium, type Page } from "playwright";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import { type FakePathe, FILMS, startFakePathe } from "../mock/pathe-server";
 
-/** L'extension construite, dans un vrai Chromium, face au faux Pathé. */
+/**
+ * L'extension construite, dans un vrai navigateur, face au faux Pathé. Chromium par défaut ;
+ * BROWSER_CHANNEL (« msedge ») ou BROWSER_BIN (chemin d'Opera, de Brave…) en choisit un autre.
+ */
 const EXTENSION = resolve(".output/chrome-mv3");
+const { BROWSER_CHANNEL, BROWSER_BIN } = process.env;
 
 export let pathe: FakePathe;
 export let context: BrowserContext;
@@ -22,7 +26,9 @@ export function useChromium() {
     pathe.reset();
     profile = await mkdtemp(join(tmpdir(), "pathe-e2e-"));
     context = await chromium.launchPersistentContext(profile, {
-      channel: "chromium",
+      ...(BROWSER_BIN
+        ? { executablePath: BROWSER_BIN }
+        : { channel: BROWSER_CHANNEL ?? "chromium" }),
       viewport: { width: 1280, height: 800 },
       args: [
         `--disable-extensions-except=${EXTENSION}`,
@@ -37,7 +43,7 @@ export function useChromium() {
   });
   afterEach(async () => {
     await context.close();
-    await rm(profile, { recursive: true, force: true });
+    await rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   });
 }
 

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Séances et plan de salle en direct pour les cinémas Pathé (usage personnel)",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -12,10 +13,12 @@
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
+    "build:userscript": "vite build -c userscript/vite.config.ts",
+    "build:all": "npm run build && npm run build:firefox && npm run build:userscript",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "wxt build && wxt build -b firefox && vitest run -c vitest.e2e.config.ts",
+    "test:e2e": "npm run build:all && vitest run -c vitest.e2e.config.ts",
     "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3",
     "format": "prettier --write .",
     "postinstall": "wxt prepare"
@@ -33,6 +36,7 @@
     "prettier": "^3.10.3",
     "selfsigned": "^5.5.0",
     "typescript": "^7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2",
     "web-ext": "^10.10.0",
     "wxt": "^0.21.5"

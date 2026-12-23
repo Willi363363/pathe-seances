@@ -1,7 +1,9 @@
 import { parisDateTime, parisDay } from "./clock";
 import { PatheError } from "./errors";
 import { isPast, prepareFilms } from "./pathe/normalize";
+import type { Showtime } from "./pathe/types";
 import type { WwwClient } from "./pathe/www";
+import type { KeyValueStore } from "./store";
 
 /** Ce que l'écran doit montrer à l'ouverture. */
 export interface OpenRequest {
@@ -48,4 +50,40 @@ export async function findBookingUrl(
     }
   }
   throw new PatheError("empty");
+}
+
+/**
+ * Une page de réservation qu'on sait valable, pour ouvrir l'écran sans rien demander à Pathé.
+ * Peu importe laquelle : l'écran se pose par-dessus et peut tout parcourir depuis là.
+ */
+interface Doorway {
+  url: string;
+  until: number;
+}
+const DOORWAY_KEY = "doorway";
+
+/** Retient, parmi ces séances, celle dont les ventes ferment le plus tard. */
+export async function rememberDoorway(store: KeyValueStore, showtimes: Showtime[]): Promise<void> {
+  const known = await loadDoorway(store);
+  let best = known;
+  for (const { booking, salesEndAt, soldOut } of showtimes) {
+    if (!booking || salesEndAt === null || soldOut) continue;
+    if (salesEndAt > (best?.until ?? Date.now())) best = { url: booking.url, until: salesEndAt };
+  }
+  if (best && best !== known) await store.set(DOORWAY_KEY, best);
+}
+
+export async function loadDoorway(store: KeyValueStore): Promise<Doorway | null> {
+  const saved = (await store.get(DOORWAY_KEY)) as Doorway | undefined;
+  return saved && saved.until > Date.now() ? saved : null;
+}
+
+/** Page à ouvrir : celle qu'on connaît déjà, sinon on en cherche une. */
+export async function doorwayUrl(
+  www: WwwClient,
+  store: KeyValueStore,
+  cinemaSlug: string,
+  filmSlug: string | null,
+): Promise<string> {
+  return (await loadDoorway(store))?.url ?? findBookingUrl(www, cinemaSlug, filmSlug);
 }

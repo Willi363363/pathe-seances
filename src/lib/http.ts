@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { PatheError } from "./errors";
-import { RequestQueue } from "./queue";
+import { type QueueOptions, RequestQueue } from "./queue";
 import type { KeyValueStore } from "./store";
 
 const BLOCKED_KEY = "blockedUntil";
@@ -8,11 +8,10 @@ const BLOCKED_KEY = "blockedUntil";
 export const COOLDOWN_MS = 5 * 60_000;
 const TIMEOUT_MS = 15_000;
 
-export interface HttpOptions {
+export interface HttpOptions extends QueueOptions {
   fetch: typeof fetch;
   /** Stockage partagé : la pause vaut pour tous les onglets et survit à un rechargement. */
   store: KeyValueStore;
-  minIntervalMs?: number | undefined;
 }
 
 /**
@@ -24,7 +23,7 @@ export class Http {
 
   constructor(options: HttpOptions) {
     this.options = options;
-    this.queue = new RequestQueue(options.minIntervalMs);
+    this.queue = new RequestQueue(options);
   }
 
   json<S extends z.ZodType>(url: string, schema: S, init: RequestInit = {}): Promise<z.output<S>> {

@@ -12,7 +12,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: "Pathé Séances",
     description:
-      "Séances et plan de salle en direct sur un seul écran. Projet personnel, non affilié à Pathé.",
+      "Trouver des places côte à côte sans ouvrir chaque séance. Projet personnel, non affilié à Pathé.",
     // Le service worker ne parle qu'à www.pathe.fr (programme). Le plan de salle est
     // demandé par le content script, depuis la page s.pathe.fr elle-même.
     host_permissions: ["https://www.pathe.fr/*"],
@@ -28,6 +28,7 @@ export default defineConfig({
           strict_min_version: "140.0",
           data_collection_permissions: { required: ["none"] },
         },
+        gecko_android: { strict_min_version: "142.0" },
       },
     }),
   }),

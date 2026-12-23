@@ -1,8 +1,9 @@
+import { type Block, freeRuns } from "../lib/pathe/adjacent";
 import type { Seat, SeatPlan } from "../lib/pathe/types";
 
 /**
- * L'écran est dessiné en bas, et la rangée d'indice 0 en haut, comme sur le site de Pathé
- * d'après docs/UI.md. Si le vrai plan est dans l'autre sens, c'est ici que ça se change.
+ * L'écran est dessiné en bas, et la rangée d'indice 0 en haut, comme sur la page officielle
+ * (comparé le 2026-12-23).
  */
 const SCREEN: "top" | "bottom" = "bottom";
 
@@ -25,32 +26,59 @@ export function describeSeat(seat: Seat): string {
   return [seat.label, kind, seat.taken ? "occupé" : "libre"].filter(Boolean).join(", ");
 }
 
+/** Ce que vaut un siège pour le nombre de places cherché. */
+type Mark = "taken" | "free" | "alone" | "picked";
+
 /**
  * Le dessin d'un siège, centré sur (0, 0). L'état se lit à la forme, pas seulement à la couleur :
- * libre = contour vide, pris = plein avec une croix. Un symbole distingue les places PMR,
- * accompagnateur et spéciales.
+ * conseillé = plein avec une coche, libre = contour, isolé = petit contour pointillé,
+ * pris = plein avec une croix. Un symbole distingue les places PMR, accompagnateur et spéciales.
  */
-export function SeatShape({ kind, taken }: Pick<Seat, "kind" | "taken">) {
-  const half = SEAT / 2;
+export function SeatShape({ kind, mark }: { kind: Seat["kind"]; mark: Mark }) {
+  const size = mark === "alone" ? SEAT - 6 : SEAT;
   const symbol = { standard: "", wheelchair: "♿", companion: "A", special: "★" }[kind];
   return (
-    <g class={`seat ${kind} ${taken ? "taken" : "free"}`}>
-      <rect x={-half} y={-half} width={SEAT} height={SEAT} rx={kind === "standard" ? 6 : 2} />
-      {taken ? (
-        <path d="M-4 -4 L4 4 M4 -4 L-4 4" />
-      ) : (
-        symbol && (
-          <text text-anchor="middle" dominant-baseline="central">
-            {symbol}
-          </text>
-        )
+    <g class={`seat ${kind} ${mark}`}>
+      <rect
+        x={-size / 2}
+        y={-size / 2}
+        width={size}
+        height={size}
+        rx={kind === "standard" ? 6 : 2}
+      />
+      {mark === "taken" && <path d="M-4 -4 L4 4 M4 -4 L-4 4" />}
+      {mark === "picked" && <path d="M-5 0 L-1.5 4 L5 -4" />}
+      {symbol && (mark === "free" || mark === "alone") && (
+        <text text-anchor="middle" dominant-baseline="central">
+          {symbol}
+        </text>
       )}
     </g>
   );
 }
 
+interface Props {
+  plan: SeatPlan;
+  /** Les places conseillées. */
+  block: Block | null;
+  /** Nombre de places cherché : les places libres trop isolées sont estompées. */
+  together: number;
+}
+
+const aloneSeats = (plan: SeatPlan, together: number) =>
+  freeRuns(plan)
+    .filter((run) => run.length < together)
+    .flat();
+
 /** Plan de salle en SVG. Lecture seule : aucun siège n'est cliquable. */
-export function SeatMap({ plan }: { plan: SeatPlan }) {
+export function SeatMap({ plan, block, together }: Props) {
+  const picked = new Set(block?.seats);
+  const alone = new Set(aloneSeats(plan, together));
+  const markOf = (seat: Seat): Mark => {
+    if (seat.taken) return "taken";
+    if (picked.has(seat)) return "picked";
+    return alone.has(seat) ? "alone" : "free";
+  };
   const cols = Math.max(plan.colCount, ...plan.seats.map((seat) => seat.col + 1));
   const rows = Math.max(plan.rowCount, ...plan.seats.map((seat) => seat.row + 1));
   const width = cols * CELL + 2 * GUTTER;
@@ -90,7 +118,7 @@ export function SeatMap({ plan }: { plan: SeatPlan }) {
           aria-label={describeSeat(seat)}
         >
           <title>{describeSeat(seat)}</title>
-          <SeatShape kind={seat.kind} taken={seat.taken} />
+          <SeatShape kind={seat.kind} mark={markOf(seat)} />
         </g>
       ))}
       <g class="screen" aria-hidden="true">
@@ -103,27 +131,40 @@ export function SeatMap({ plan }: { plan: SeatPlan }) {
   );
 }
 
-const LEGEND: { kind: Seat["kind"]; taken: boolean; label: string }[] = [
-  { kind: "standard", taken: false, label: "libre" },
-  { kind: "standard", taken: true, label: "pris" },
-  { kind: "wheelchair", taken: false, label: "PMR" },
-  { kind: "companion", taken: false, label: "accompagnateur" },
-  { kind: "special", taken: false, label: "siège spécial" },
-];
-
-/** Légende, réduite aux types de sièges présents dans la salle. */
-export function SeatLegend({ plan }: { plan: SeatPlan }) {
-  const kinds = new Set(plan.seats.map((seat) => seat.kind));
+/** Légende, réduite à ce qu'on voit dans la salle. */
+export function SeatLegend({ plan, block, together }: Props) {
+  const has = (kind: Seat["kind"]) => plan.seats.some((seat) => seat.kind === kind);
+  const items: { kind: Seat["kind"]; mark: Mark; label: string; shown: boolean }[] = [
+    {
+      kind: "standard",
+      mark: "picked",
+      label: together > 1 ? "conseillées" : "conseillée",
+      shown: block !== null,
+    },
+    { kind: "standard", mark: "free", label: "libre", shown: true },
+    {
+      kind: "standard",
+      mark: "alone",
+      label: "trop isolée",
+      shown: aloneSeats(plan, together).length > 0,
+    },
+    { kind: "standard", mark: "taken", label: "prise", shown: true },
+    { kind: "wheelchair", mark: "free", label: "PMR", shown: has("wheelchair") },
+    { kind: "companion", mark: "free", label: "accompagnateur", shown: has("companion") },
+    { kind: "special", mark: "free", label: "siège spécial", shown: has("special") },
+  ];
   return (
     <ul class="legend" aria-label="Légende">
-      {LEGEND.filter(({ kind }) => kind === "standard" || kinds.has(kind)).map((item) => (
-        <li key={item.label}>
-          <svg viewBox="-10 -10 20 20" aria-hidden="true">
-            <SeatShape kind={item.kind} taken={item.taken} />
-          </svg>
-          {item.label}
-        </li>
-      ))}
+      {items
+        .filter((item) => item.shown)
+        .map((item) => (
+          <li key={item.label}>
+            <svg viewBox="-10 -10 20 20" aria-hidden="true">
+              <SeatShape kind={item.kind} mark={item.mark} />
+            </svg>
+            {item.label}
+          </li>
+        ))}
     </ul>
   );
 }

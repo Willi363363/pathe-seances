@@ -1,7 +1,7 @@
 import { TtlCache } from "../cache";
 import { PatheError } from "../errors";
 import type { Http } from "../http";
-import { type KeyValueStore, memoryStore } from "../store";
+import type { KeyValueStore } from "../store";
 import { toCinemas, toFilms, toShowtime } from "./normalize";
 import { cinemaShowsSchema, cinemasSchema, showTitlesSchema, showtimesSchema } from "./schemas";
 import type { Cinema, Film, Showtime } from "./types";
@@ -13,10 +13,8 @@ const HOUR = 60 * MINUTE;
 /** Programme public de www.pathe.fr : cinémas, films, séances. */
 export class WwwClient {
   private readonly http: Http;
-  /** Catalogue (cinémas, films, titres) : partagé entre onglets. */
+  /** Cinémas, films, titres et horaires : partagés entre onglets. */
   private readonly shared: TtlCache;
-  /** Séances du jour : gardées en mémoire seulement. */
-  private readonly memory = new TtlCache(memoryStore());
 
   constructor(http: Http, store: KeyValueStore) {
     this.http = http;
@@ -65,7 +63,7 @@ export class WwwClient {
 
   showtimes(filmSlug: string, cinemaSlug: string, day: string): Promise<Showtime[]> {
     const path = [filmSlug, "showtimes", cinemaSlug, day].map(encodeURIComponent).join("/");
-    return this.memory.remember(path, 10 * MINUTE, async () =>
+    return this.shared.remember(`showtimes:${path}`, 10 * MINUTE, async () =>
       (await this.http.json(`${BASE}/show/${path}`, showtimesSchema))
         .map(toShowtime)
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),

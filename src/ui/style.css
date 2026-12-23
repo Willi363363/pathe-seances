@@ -1,0 +1,655 @@
+/* Styles de l'écran, isolés de la page Pathé par le Shadow DOM.
+   Tailles en px : `rem` dépendrait de la taille de police choisie par la page Pathé. */
+.app {
+  --bg: #14161c;
+  --surface: #1d2029;
+  --line: #343949;
+  --text: #f2f3f7;
+  --muted: #a7adbd;
+  --accent: #ffc72c;
+  --good: #4ccb86;
+  --warn: #ff9f43;
+  --bad: #ff7b7b;
+  /** Hauteur des boutons et des champs. */
+  --control: 36px;
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: auto auto auto minmax(0, 1fr) / minmax(340px, 420px) minmax(0, 1fr);
+  box-sizing: border-box;
+  color: var(--text);
+  background: var(--bg);
+  font:
+    15px/1.4 system-ui,
+    sans-serif;
+  color-scheme: dark;
+  outline: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.app *,
+.app *::before {
+  box-sizing: border-box;
+}
+.app :is(h1, h2, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app :is(button, input) {
+  font: inherit;
+  color: inherit;
+  min-height: var(--control);
+}
+.app button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.app button:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+.app button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.app :is(button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.app button:is([aria-pressed="true"], [aria-current="date"]) {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.app small {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Côte à côte : `.browse` s'efface, ses blocs se placent dans la grille de l'écran. */
+.browse {
+  display: contents;
+}
+:is(header, .days, .alerts) {
+  grid-column: 1 / -1;
+}
+header {
+  grid-row: 1;
+}
+.days {
+  grid-row: 2;
+}
+.alerts {
+  grid-row: 3;
+}
+:is(.list, .plan) {
+  grid-row: 4;
+}
+
+/* En-tête */
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+}
+h1 {
+  font-size: 18px;
+  white-space: nowrap;
+}
+.close {
+  margin-left: auto;
+}
+.combo {
+  position: relative;
+  flex: 0 1 300px;
+  min-width: 0;
+}
+.combo input {
+  display: block;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 32px 0 12px;
+  text-overflow: ellipsis;
+}
+.combo::after {
+  content: "▾";
+  position: absolute;
+  top: 0;
+  right: 12px;
+  line-height: var(--control);
+  color: var(--muted);
+  pointer-events: none;
+}
+.combo ul {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(440px, 90vw);
+  max-height: 60vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+}
+.combo li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--control);
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.combo li:is(.active, :hover):not(.empty) {
+  background: var(--line);
+}
+.combo li[aria-selected="true"] {
+  color: var(--accent);
+}
+.combo li.empty {
+  cursor: default;
+}
+.combo :is(small, .empty) {
+  color: var(--muted);
+}
+.combo small {
+  white-space: nowrap;
+}
+.together {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.segments {
+  display: flex;
+}
+.app .segments button {
+  min-width: 36px;
+  margin-left: -1px;
+  padding: 0;
+  border-radius: 0;
+  font-weight: 600;
+}
+.app .segments button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.app .segments button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.segments button:focus-visible {
+  z-index: 1;
+}
+
+/* Jours et filtres */
+:is(.days, .list, .plan, .combo ul) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.days {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px 12px;
+  overflow-x: auto;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+/* Assez grands pour le nombre de séances : rien ne bouge quand il arrive. */
+.app .days button {
+  flex: none;
+  min-width: 100px;
+  min-height: 48px;
+  line-height: 1.25;
+}
+.days small {
+  display: block;
+  color: var(--good);
+}
+.days .none,
+.days .none small {
+  color: var(--muted);
+}
+.app .days [aria-current] small {
+  color: inherit;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* Liste des séances */
+.list {
+  overflow-y: auto;
+  padding: 16px 20px;
+  border-right: 1px solid var(--line);
+}
+.progress {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.progress strong {
+  font-size: 18px;
+}
+.progress progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.progress progress + p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+}
+.day h2 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+.showtimes li + li {
+  margin-top: 8px;
+}
+.app .showtimes button {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 4px 12px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+}
+.app .showtimes button[aria-current="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.time {
+  grid-row: span 2;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.time small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.room {
+  font-weight: 600;
+}
+.badge {
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.badge.warn {
+  color: var(--warn);
+  border-color: currentColor;
+}
+
+/* La réponse : y a-t-il assez de places côte à côte ? */
+.verdict {
+  --level: var(--muted);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 6px 10px;
+  color: var(--level);
+}
+/* Vert seulement pour les bonnes places : on les repère d'un coup d'œil dans la liste. */
+.verdict.fits {
+  --level: var(--text);
+}
+.verdict.fits.good {
+  --level: var(--good);
+}
+.verdict.apart {
+  --level: var(--warn);
+}
+.verdict.full {
+  --level: var(--bad);
+}
+.verdict strong {
+  font-weight: 600;
+}
+.verdict small {
+  color: var(--muted);
+}
+.verdict strong small {
+  margin-left: 6px;
+}
+.bar {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 5px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 3px;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--level);
+}
+/* Ce qui ne convient pas s'efface, sans devenir illisible. */
+.app .showtimes button:is(.full, .offline) {
+  background: none;
+}
+.showtimes :is(.full, .offline) :is(.time, .room) {
+  color: var(--muted);
+}
+.app .past-toggle {
+  margin-top: 12px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.past {
+  color: var(--muted);
+}
+
+/* Plan de salle */
+.plan {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 24px;
+  overflow-y: auto;
+}
+.plan-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.plan-head button {
+  flex: none;
+}
+.plan h2 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.plan h2 small {
+  display: block;
+  color: var(--muted);
+}
+.plan-body {
+  flex: 1 0 200px;
+  height: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px 0;
+}
+.seatmap {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.seat rect {
+  stroke: var(--good);
+  stroke-width: 1.5;
+  fill: rgb(76 203 134 / 0.16);
+}
+.seat text {
+  font-size: 12px;
+  fill: var(--text);
+}
+.seat.picked rect {
+  stroke: var(--accent);
+  fill: var(--accent);
+}
+.seat path {
+  fill: none;
+  stroke: #858da3;
+  stroke-width: 1.5;
+}
+.seat.picked path {
+  stroke: var(--bg);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.seat.alone rect {
+  stroke-dasharray: 2 2;
+  fill: none;
+}
+.seat:is(.wheelchair, .companion):is(.free, .alone) rect {
+  stroke: #6cb2ff;
+  stroke-dasharray: none;
+  fill: rgb(108 178 255 / 0.16);
+}
+.seat.taken rect {
+  stroke: none;
+  fill: #323746;
+}
+.row-name text,
+.screen text {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.screen text {
+  letter-spacing: 4px;
+}
+.screen line {
+  stroke: var(--text);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.plan footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend svg {
+  width: 20px;
+  height: 20px;
+}
+.app .headline {
+  margin-top: 8px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.headline.apart {
+  color: var(--warn);
+}
+.headline.full {
+  color: var(--bad);
+}
+.updated {
+  font-size: 13px;
+  color: var(--muted);
+}
+.app .refresh {
+  min-height: 28px;
+  margin-left: 10px;
+  padding: 0 10px;
+}
+.app .reserve {
+  min-height: 48px;
+  margin-left: auto;
+  padding: 0 22px;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Messages et chargement */
+.notice {
+  padding: 12px 0;
+  color: var(--muted);
+}
+.app .notice:not(.error) button {
+  margin: 12px 8px 0 0;
+  color: var(--text);
+}
+.notice.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 20px;
+  color: var(--text);
+  background: #4a2328;
+}
+.plan .notice.error {
+  margin-bottom: 12px;
+  border-radius: 8px;
+}
+.notice details {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+.skeleton {
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.skeleton, .verdict.loading) {
+    animation: pulse 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Au doigt : cibles de 44 px au moins, et champs en 16 px, sinon l'iPhone zoome dessus. */
+@media (pointer: coarse) {
+  .app {
+    --control: 44px;
+  }
+  .app input {
+    font-size: 16px;
+  }
+  .app .refresh {
+    min-height: 44px;
+  }
+}
+
+/* Entre les deux : l'en-tête garde une ligne, sans l'étiquette du nombre de places. */
+@media (max-width: 1099px) {
+  h1 {
+    display: none;
+  }
+}
+
+/* Téléphone : une seule colonne, et le plan s'ouvre par-dessus la liste (même seuil : hooks.ts). */
+@media (max-width: 839px) {
+  .app {
+    display: block;
+  }
+  .browse {
+    display: block;
+    height: 100%;
+    overflow-y: auto;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+  header > * {
+    grid-column: 1 / -1;
+  }
+  header > .combo:first-of-type {
+    grid-area: 1 / 1;
+  }
+  .close {
+    grid-area: 1 / 2;
+  }
+  .combo ul {
+    width: auto;
+    right: 0;
+    max-width: none;
+    max-height: min(60vh, 340px);
+  }
+  .together {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 10px;
+  }
+  .segments {
+    flex: 1 1 200px;
+    max-width: 300px;
+  }
+  .app .segments button {
+    flex: 1;
+    min-width: 0;
+  }
+  .days {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px 16px;
+  }
+  .list {
+    overflow: visible;
+    padding: 12px 16px;
+    border-right: 0;
+  }
+  .plan {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg);
+  }
+  .plan h2 {
+    font-size: 16px;
+  }
+  .row-name text,
+  .screen text {
+    font-size: 15px;
+  }
+  .app .headline {
+    font-size: 18px;
+  }
+  .plan-info,
+  .app .reserve {
+    width: 100%;
+  }
+}

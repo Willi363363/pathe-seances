@@ -2,15 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TtlCache } from "@/lib/cache";
 import { PatheError } from "@/lib/errors";
 import { COOLDOWN_MS, Http } from "@/lib/http";
-import { findBookingUrl } from "@/lib/opening";
+import { doorwayUrl, findBookingUrl, loadDoorway, rememberDoorway } from "@/lib/opening";
+import { toShowtime } from "@/lib/pathe/normalize";
+import { showtimesSchema } from "@/lib/pathe/schemas";
 import { SeatClient } from "@/lib/pathe/seatmap";
 import { WwwClient } from "@/lib/pathe/www";
+import { RequestQueue } from "@/lib/queue";
 import { memoryStore } from "@/lib/store";
 import * as raw from "../fixtures/pathe";
 
 type Handler = (request: { path: string; init: RequestInit }) => [status: number, body?: unknown];
 
 const REF = { cinemaId: "3335", sessionId: "231809" };
+const SHOWTIME = toShowtime(showtimesSchema.parse([raw.showtime])[0]!);
 const TOKEN = "/oauth/api/jwt/token";
 const MAP = "/api/seatmap/fr-FR/3335/231809/map";
 const SEATING = "/api/order/fr-FR/3335/231809/seating";
@@ -38,7 +42,7 @@ function setup(handler: Handler = ok, store = memoryStore()) {
     calls,
     paths: () => calls.map((call) => call.path),
     store,
-    seats: new SeatClient(http),
+    seats: new SeatClient(http, store),
     www: new WwwClient(http, store),
   };
 }
@@ -63,17 +67,18 @@ afterEach(() => {
 });
 
 describe("budget d'appels", () => {
-  it("espace les requêtes d'au moins 500 ms, une à la fois", async () => {
+  it("espace les départs d'au moins 120 ms", async () => {
     const { seats, calls } = setup();
     await settle(seats.plan(REF));
-    expect(calls.map((c) => c.path)).toEqual([TOKEN, MAP, SEATING]);
-    expect(calls[1]!.at - calls[0]!.at).toBeGreaterThanOrEqual(500);
-    expect(calls[2]!.at - calls[1]!.at).toBeGreaterThanOrEqual(500);
+    expect(calls.map((c) => c.path).sort()).toEqual([TOKEN, MAP, SEATING].sort());
+    expect(calls[0]!.path).toBe(TOKEN);
+    expect(calls[1]!.at - calls[0]!.at).toBeGreaterThanOrEqual(120);
+    expect(calls[2]!.at - calls[1]!.at).toBeGreaterThanOrEqual(120);
   });
 
   it("partage un même chargement entre la jauge et le plan", async () => {
     const { seats, paths } = setup();
-    await settle(Promise.all([seats.occupancy(REF), seats.plan(REF)]));
+    await settle(Promise.all([seats.quickPlan(SHOWTIME), seats.plan(REF)]));
     expect(paths().filter((p) => p === SEATING)).toHaveLength(1);
     expect(paths().filter((p) => p === TOKEN)).toHaveLength(1);
   });
@@ -99,10 +104,65 @@ describe("budget d'appels", () => {
         return Response.json({});
       }) as unknown as typeof fetch,
     });
-    const seats = new SeatClient(http, new Promise(() => undefined));
-    void seats.occupancy(REF);
+    const seats = new SeatClient(http, memoryStore(), new Promise(() => undefined));
+    void seats.quickPlan(SHOWTIME);
     await vi.runAllTimersAsync();
     expect(calls).toEqual([]);
+  });
+});
+
+describe("plan rapide", () => {
+  const other = {
+    ...SHOWTIME,
+    booking: { ...SHOWTIME.booking!, ref: { cinemaId: "3335", sessionId: "2" } },
+  };
+  const OTHER_SEATING = "/api/order/fr-FR/3335/2/seating";
+  const withOther =
+    (taken: object[]): Handler =>
+    (request) =>
+      request.path === OTHER_SEATING
+        ? [200, [{ seatsOccupied: taken.length, seats: taken }]]
+        : request.path === "/api/seatmap/fr-FR/3335/2/map"
+          ? [200, raw.seatMap]
+          : ok(request);
+
+  it("ne redemande pas la forme d'une salle déjà vue, même après un rechargement", async () => {
+    const store = memoryStore();
+    await settle(setup(ok, store).seats.quickPlan(SHOWTIME));
+    const { seats, paths } = setup(withOther([{ rowIndex: 0, seatIndex: 0 }]), store);
+    const plan = await settle(seats.quickPlan(other));
+    expect(paths()).toEqual([TOKEN, OTHER_SEATING]);
+    expect(plan.seats.filter((seat) => seat.taken).map((seat) => seat.label)).toEqual(["A1"]);
+  });
+
+  it("relit tout quand la salle a changé de forme", async () => {
+    const store = memoryStore();
+    await settle(setup(ok, store).seats.quickPlan(SHOWTIME));
+    const { seats, paths } = setup(withOther([{ rowIndex: 9, seatIndex: 9 }]), store);
+    await settle(seats.quickPlan(other));
+    expect(paths()).toContain("/api/seatmap/fr-FR/3335/2/map");
+  });
+});
+
+describe("file d'appels", () => {
+  it("garde quatre requêtes en vol au plus", async () => {
+    const queue = new RequestQueue();
+    let active = 0;
+    let most = 0;
+    const task = async () => {
+      most = Math.max(most, ++active);
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      active--;
+    };
+    await settle(Promise.all(Array.from({ length: 12 }, () => queue.add(task))));
+    expect(most).toBe(4);
+  });
+
+  it("continue après un échec", async () => {
+    const queue = new RequestQueue({ maxConcurrent: 1 });
+    const failed = queue.add(() => Promise.reject(new Error("raté")));
+    failed.catch(() => undefined);
+    expect(await settle(queue.add(async () => "suite"))).toBe("suite");
   });
 });
 
@@ -111,7 +171,7 @@ describe("403 et 429", () => {
     const { seats, www, calls } = setup(({ path, init }) =>
       path === SEATING ? [status] : ok({ path, init }),
     );
-    const results = [seats.occupancy(REF), www.cinemas(), www.films("x")].map(kindOf);
+    const results = [seats.quickPlan(SHOWTIME), www.cinemas(), www.films("x")].map(kindOf);
     expect((await Promise.all(results))[0]).toBe("limited");
     const before = calls.length;
     expect(await kindOf(www.films("autre"))).toBe("limited");
@@ -138,7 +198,7 @@ describe("403 et 429", () => {
 describe("jeton", () => {
   it("envoie le jeton au plan, jamais à www", async () => {
     const { seats, www, calls } = setup();
-    await settle(seats.occupancy(REF));
+    await settle(seats.quickPlan(SHOWTIME));
     await settle(www.films("x"));
     const auth = (path: string) =>
       new Headers(calls.find((c) => c.path === path)!.init.headers).get("authorization");
@@ -152,32 +212,38 @@ describe("jeton", () => {
     const { seats, paths } = setup(({ path, init }) => {
       if (path === TOKEN) return [200, { access_token: `jeton${++tokens}`, expires_in: 7200 }];
       const auth = new Headers(init.headers).get("authorization");
-      return auth === "Bearer jeton2" ? [200, raw.seating] : [401];
+      return auth === "Bearer jeton2" ? ok({ path, init }) : [401];
     });
-    expect(await kindOf(seats.occupancy(REF))).toBe("ok");
-    expect(paths()).toEqual([TOKEN, SEATING, TOKEN, SEATING]);
+    expect(await kindOf(seats.quickPlan(SHOWTIME))).toBe("ok");
+    expect(paths().filter((path) => path === TOKEN)).toHaveLength(2);
   });
 
   it("abandonne après un second 401", async () => {
     const { seats, paths } = setup(({ path, init }) =>
       path === TOKEN ? ok({ path, init }) : [401],
     );
-    expect(await kindOf(seats.occupancy(REF))).toBe("unauthorized");
-    expect(paths()).toHaveLength(4);
+    expect(await kindOf(seats.quickPlan(SHOWTIME))).toBe("unauthorized");
+    expect(paths().filter((path) => path === TOKEN)).toHaveLength(2);
+    expect(paths()).toHaveLength(6);
   });
 
   it("se renouvelle avant d'expirer", async () => {
     const { seats, paths } = setup();
-    await settle(seats.occupancy(REF));
+    await settle(seats.quickPlan(SHOWTIME));
     vi.advanceTimersByTime(7200_000 - 60_000);
-    await settle(seats.occupancy(REF));
+    await settle(seats.quickPlan(SHOWTIME));
     expect(paths().filter((p) => p === TOKEN)).toHaveLength(2);
   });
 
-  it("n'est jamais écrit dans le stockage", async () => {
+  it("n'est jamais écrit dans le stockage, ni les places prises", async () => {
     const { seats, store } = setup();
     await settle(seats.plan(REF));
-    expect(await store.keys()).toEqual([]);
+    await settle(seats.quickPlan(SHOWTIME));
+    const keys = await store.keys();
+    expect(keys).toEqual(["cache:v2:layout:3335:Salle 16:143"]);
+    const saved = JSON.stringify(await store.get(keys[0]!));
+    expect(saved).not.toContain("jeton");
+    expect(saved).not.toContain("taken");
   });
 });
 
@@ -186,7 +252,7 @@ describe("erreurs", () => {
     const { seats } = setup(({ path, init }) =>
       path === SEATING ? [200, [{ seatsOccupied: "secret", seats: [] }]] : ok({ path, init }),
     );
-    const error = await settle(seats.occupancy(REF)).catch((e: PatheError) => e);
+    const error = await settle(seats.quickPlan(SHOWTIME)).catch((e: PatheError) => e);
     expect(error).toMatchObject({ kind: "format", endpoint: SEATING });
     expect((error as PatheError).detail).toContain("0.seatsOccupied");
     expect((error as PatheError).detail).not.toContain("secret");
@@ -224,10 +290,10 @@ describe("cache", () => {
     await cache.remember("court", 1_000, async () => 1);
     await cache.remember("long", 60_000, async () => 2);
     await store.set("prefs", {});
-    await store.set("cache:v0:vieux", { value: 0, expiresAt: Infinity });
+    await store.set("cache:v1:vieux", { value: 0, expiresAt: Infinity });
     vi.advanceTimersByTime(1_000);
     await cache.purge();
-    expect(await store.keys()).toEqual(["cache:v1:long", "prefs"]);
+    expect(await store.keys()).toEqual(["cache:v2:long", "prefs"]);
   });
 });
 
@@ -250,5 +316,17 @@ describe("page de réservation à ouvrir", () => {
     const { www, paths } = setup();
     expect(await kindOf(findBookingUrl(www, CINEMA, FILM))).toBe("empty");
     expect(paths()).toHaveLength(3);
+  });
+
+  it("rouvre une page déjà connue sans rien demander, tant que ses ventes sont ouvertes", async () => {
+    const { www, store, calls } = setup();
+    await rememberDoorway(store, [
+      { ...SHOWTIME, soldOut: true, salesEndAt: SHOWTIME.salesEndAt! + 1 },
+      SHOWTIME,
+    ]);
+    expect(await doorwayUrl(www, store, CINEMA, FILM)).toBe(raw.showtime.refCmd);
+    expect(calls).toHaveLength(0);
+    vi.setSystemTime(SHOWTIME.salesEndAt!);
+    expect(await loadDoorway(store)).toBeNull();
   });
 });

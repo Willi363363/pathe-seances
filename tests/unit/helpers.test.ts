@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { agoLabel, dayLabel, hourMinute, parisDateTime, parisDay } from "@/lib/clock";
 import { parseOpenRequest, withOpenRequest } from "@/lib/opening";
-import { filmSlugFromPath, parseBookingUrl, titleFromSlug } from "@/lib/pathe/ids";
+import { cityFromSlug, filmSlugFromPath, parseBookingUrl, titleFromSlug } from "@/lib/pathe/ids";
 import { matchesFilters, toBadges } from "@/lib/pathe/tags";
 
 describe("heures de Paris", () => {
@@ -50,6 +50,12 @@ describe("identifiants", () => {
     expect(filmSlugFromPath("/films")).toBeNull();
     expect(filmSlugFromPath("/cinemas/cinema-pathe-odysseum")).toBeNull();
   });
+  it("écrit le nom des villes", () => {
+    expect(cityFromSlug("aix-en-provence")).toBe("Aix-en-Provence");
+    expect(cityFromSlug("montpellier")).toBe("Montpellier");
+    expect(cityFromSlug("le-havre")).toBe("Le Havre");
+  });
+
   it("tire un titre lisible du slug", () => {
     expect(titleFromSlug("violent-night-2-48744")).toBe("Violent night 2");
     expect(titleFromSlug("48744")).toBe("48744");

@@ -1,25 +1,52 @@
+export interface QueueOptions {
+  /** Requêtes en vol en même temps, au plus. */
+  maxConcurrent?: number | undefined;
+  /** Écart minimal entre deux départs. */
+  minIntervalMs?: number | undefined;
+}
+
 /**
- * File d'appels : une seule requête à la fois, et au moins `minIntervalMs` entre deux départs.
+ * File d'appels : quelques requêtes de front, et jamais deux départs trop rapprochés.
  * C'est le budget d'appels décrit dans docs/ARCHITECTURE.md.
  */
 export class RequestQueue {
-  private tail: Promise<unknown> = Promise.resolve();
-  private lastStart = -Infinity;
+  private readonly waiting: (() => Promise<void>)[] = [];
+  private readonly maxConcurrent: number;
   private readonly minIntervalMs: number;
+  private active = 0;
+  private lastStart = -Infinity;
+  private timer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(minIntervalMs = 500) {
+  constructor({ maxConcurrent = 4, minIntervalMs = 120 }: QueueOptions = {}) {
+    this.maxConcurrent = maxConcurrent;
     this.minIntervalMs = minIntervalMs;
   }
 
   add<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.tail.then(async () => {
-      const wait = this.lastStart + this.minIntervalMs - Date.now();
-      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-      this.lastStart = Date.now();
-      return task();
+    return new Promise<T>((resolve, reject) => {
+      this.waiting.push(() => task().then(resolve, reject));
+      this.pump();
     });
+  }
+
+  private pump(): void {
+    if (this.timer || this.active >= this.maxConcurrent || this.waiting.length === 0) return;
+    const wait = this.lastStart + this.minIntervalMs - Date.now();
+    if (wait > 0) {
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        this.pump();
+      }, wait);
+      return;
+    }
+    const run = this.waiting.shift()!;
+    this.active++;
+    this.lastStart = Date.now();
     // La file continue même si une tâche échoue.
-    this.tail = run.catch(() => undefined);
-    return run;
+    void run().finally(() => {
+      this.active--;
+      this.pump();
+    });
+    this.pump();
   }
 }

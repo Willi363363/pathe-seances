@@ -37,16 +37,17 @@ export function Combobox(props: Props) {
     plain(`${option.label} ${option.hint ?? ""}`).includes(plain(query.trim())),
   );
 
+  const currentIndex = () =>
+    Math.max(
+      0,
+      props.options.findIndex((option) => option.value === props.value),
+    );
+
   const show = () => {
     if (open) return;
     setOpen(true);
     setQuery("");
-    setActive(
-      Math.max(
-        0,
-        props.options.findIndex((option) => option.value === props.value),
-      ),
-    );
+    setActive(currentIndex());
     props.onOpen?.();
   };
   const choose = (option: Option | undefined) => {
@@ -54,6 +55,11 @@ export function Combobox(props: Props) {
     setOpen(false);
     props.onChange(option);
   };
+
+  // La liste peut arriver après l'ouverture : on se replace sur le choix en cours.
+  useEffect(() => {
+    if (open && query === "") setActive(currentIndex());
+  }, [props.options.length]);
 
   useEffect(() => {
     if (open) list.current?.children[active]?.scrollIntoView?.({ block: "nearest" });

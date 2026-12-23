@@ -22,7 +22,7 @@ export interface SessionRef {
 }
 
 export interface Showtime {
-  /** Clé unique dans la journée. */
+  /** Clé unique, tous cinémas et tous jours confondus. */
   id: string;
   /** Heure de Paris, « AAAA-MM-JJ HH:MM:SS ». */
   startsAt: string;
@@ -33,7 +33,9 @@ export interface Showtime {
   /** « Salle 16 », « IMAX », « 4DX ». */
   room: string;
   capacity: number | null;
-  /** Statut brut de Pathé quand il n'est pas « available ». */
+  /** Pathé a fermé les ventes, même si un siège isolé reste marqué libre sur le plan. */
+  soldOut: boolean;
+  /** Statut brut de Pathé quand il n'est ni « available » ni « soldout ». */
   unusualStatus: string | null;
   /** `null` si la séance ne se réserve pas en ligne : pas de plan possible. */
   booking: { ref: SessionRef; url: string } | null;
@@ -52,6 +54,16 @@ export interface Seat {
   taken: boolean;
 }
 
+/** Forme d'une salle, la même pour toutes ses séances. */
+export interface RoomLayout {
+  room: string;
+  rows: { index: number; name: string }[];
+  rowCount: number;
+  colCount: number;
+  seats: Omit<Seat, "taken">[];
+  capacity: number;
+}
+
 /** Places occupées d'une séance, réponse de `/seating`. */
 export interface Occupancy {
   occupied: number;
@@ -59,13 +71,8 @@ export interface Occupancy {
   takenPositions: string[];
 }
 
-export interface SeatPlan {
-  room: string;
-  rows: { index: number; name: string }[];
-  rowCount: number;
-  colCount: number;
+export interface SeatPlan extends RoomLayout {
   seats: Seat[];
-  capacity: number;
   occupied: number;
   free: number;
   /** Parmi les places libres, combien d'emplacements fauteuil roulant. */

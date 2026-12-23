@@ -96,13 +96,12 @@ describe.skipIf(!FIREFOX)("Firefox", () => {
   });
 
   afterAll(async () => {
+    // Sous Windows, tuer le processus lancé laisserait vivre le vrai Firefox : on lui demande.
+    const exited = firefox && new Promise((done) => firefox.once("exit", done));
+    await bidi?.send("browser.close", {}).catch(() => firefox.kill());
+    await exited;
     bidi?.close();
-    if (firefox) {
-      const exited = new Promise((done) => firefox.once("exit", done));
-      firefox.kill();
-      await exited;
-    }
-    await rm(profile, { recursive: true, force: true });
+    await rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
     await pathe.close();
   });
 
@@ -142,11 +141,31 @@ describe.skipIf(!FIREFOX)("Firefox", () => {
     await goto(tab!.context, `https://www.pathe.fr/films/${FILMS.other}`);
     const button = `${ui("pathe-seances-bouton")}?.querySelector("button")`;
     await expect
-      .poll(() => evaluate(tab!.context, `${button}?.textContent`))
+      .poll(() => evaluate(tab!.context, `${button}?.textContent`), { timeout: 10_000 })
       .toBe("Voir les places");
     await evaluate(tab!.context, `${button}.click()`);
     await expect.poll(async () => (await contexts()).length, { timeout: 10_000 }).toBe(2);
     const opened = (await contexts()).find((c) => c.context !== tab!.context)!;
-    await waitForText(opened.context, "74 places libres / 84");
+    await waitForText(opened.context, "84 places libres / 84");
+  });
+
+  it("tient sur un écran de téléphone", async () => {
+    const { context } = await bidi.send("browsingContext.create", { type: "tab" });
+    await bidi.send("browsingContext.setViewport", {
+      context,
+      viewport: { width: 390, height: 800 },
+    });
+    await goto(
+      context,
+      `https://s.pathe.fr/fr/V3335S1001/booking#pathe-seances?film=${FILMS.main}`,
+    );
+    await waitForText(context, "8 places");
+    const count = (selector: string) =>
+      evaluate(context, `${ui("pathe-seances")}.querySelectorAll("${selector}").length`);
+    expect(await count(".plan")).toBe(0);
+    await evaluate(context, `${ui("pathe-seances")}.querySelector(".showtimes .fits").click()`);
+    await waitForText(context, "141 places libres / 143");
+    await evaluate(context, "history.back()");
+    await expect.poll(() => count(".plan"), { timeout: 10_000 }).toBe(0);
   });
 });

@@ -19,6 +19,19 @@ export function filmSlugFromPath(pathname: string): string | null {
   return /^\/(?:[a-z]{2}\/)?(?:films|evenements)\/([a-z0-9-]+-\d+)\/?$/.exec(pathname)?.[1] ?? null;
 }
 
+const SMALL_WORDS = new Set(["de", "des", "du", "en", "la", "le", "les", "lès", "sous", "sur"]);
+
+/** « aix-en-provence » → « Aix-en-Provence », « le-havre » → « Le Havre ». */
+export function cityFromSlug(slug: string): string {
+  return slug
+    .split("-")
+    .map((word, i) =>
+      i > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1),
+    )
+    .join("-")
+    .replace(/^(L[ae]s?)-/, "$1 ");
+}
+
 /** « violent-night-2-48744 » → « Violent night 2 ». Repli quand le vrai titre est inconnu. */
 export function titleFromSlug(slug: string): string {
   const words = slug.replace(/-\d+$/, "").replaceAll("-", " ").trim();

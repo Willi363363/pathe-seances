@@ -80,7 +80,11 @@ export const seatingSchema = z
   .array(
     z.object({
       seatsOccupied: z.number(),
-      seats: z.array(z.object({ rowIndex: z.number(), seatIndex: z.number() })),
+      /** `null` tant qu'aucune place n'est vendue. */
+      seats: z
+        .array(z.object({ rowIndex: z.number(), seatIndex: z.number() }))
+        .nullish()
+        .transform((seats) => seats ?? []),
     }),
   )
   .min(1);
