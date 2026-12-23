@@ -25,16 +25,21 @@
 | D14 | Un siège est pris si `map` **ou** `seating` le dit | Tant que Q3 est ouverte, mieux vaut annoncer une place de moins qu'une place déjà vendue |
 | D15 | **CSS simple** et non Tailwind | Un seul écran, isolé en Shadow DOM : Tailwind n'apportait rien |
 | D16 | Pause de **5 min** après un 403 ou un 429, gardée sur le disque | Recharger la page ne doit pas permettre d'insister |
+| D17 | La question de départ devient **« combien de places côte à côte ? »** | C'est le vrai besoin : pour un gros film, trouver deux places voisines prenait une demi-heure |
+| D18 | **4 requêtes de front**, 120 ms entre deux départs, au lieu d'une toutes les 500 ms | 5 séances vérifiées en 2,6 s ; avant, 8 en 8,9 s. 87 séances d'affilée sans blocage |
+| D19 | La **forme des salles** est gardée 7 jours | Une seule requête par séance au lieu de deux |
+| D20 | La barre montre les places **libres**, et le vert est réservé aux **bonnes** places | On repère une bonne séance sans lire |
+| D21 | Un **script utilisateur** pour l'iPhone, avec le même écran | Safari n'accepte pas d'extension hors App Store |
 
 ## Questions ouvertes
 
-- [ ] **Q1** Quelles sont les autres valeurs de `status` dans les séances (`full`, `soldout` ?) → à observer sur une séance complète
-- [ ] **Q2** `seatType` : liste complète (`STD`, `DIS`, `NON` vus). Faut-il gérer duo, D-Box, sofa, trio et loge ? Le 4DX et l'IMAX sont à tester
-- [ ] **Q3** Le `map` peut-il remplacer `seating` (son `status` par siège suffit-il) ? On a vu `status: 1` sur les sièges pris, donc probablement oui
+- [x] **Q1** Une séance complète a le statut `soldout` (vu le 2026-12-23, IMAX de 19:30). Il restait un siège marqué libre, mais la page officielle disait « séance complète » : `soldout` l'emporte donc sur le compte des sièges
+- [ ] **Q2** `seatType` : liste complète. L'IMAX et la 4DX d'Odysseum n'ont que des types déjà connus (vu le 2026-12-23). Restent duo, D-Box, sofa, trio et loge, dans d'autres cinémas
+- [x] **Q3** `map` et `seating` ne disent pas toujours la même chose : `map` compte aussi des sièges en cours d'achat (2026-12-23). On garde donc les deux pour la séance ouverte
 - [ ] **Q4** L'extension marche-t-elle sans « réchauffer » Akamai, par exemple ouverte directement sur `s.pathe.fr` dans un profil neuf ? À tester en phase 0
-- [ ] **Q5** Que se passe-t-il au-delà de N appels `seating` rapprochés (rate limit Akamai) ? Il faut calibrer le budget
+- [x] **Q5** 87 séances sur 14 jours, environ 3 par seconde pendant 32 s : aucun 403 ni 429 (2026-12-23)
 - [x] **Q6** Point d'entrée : voir D12
-- [ ] **Q8** Dans quel sens Pathé dessine-t-il la salle ? UI.md disait « écran en bas », mais son wireframe le montrait en haut. Le code suit le texte
-- [ ] **Q9** `www.pathe.fr/api/…` répond-il au service worker de l'extension ? Sinon, l'icône ne marche que depuis une page `s.pathe.fr`
-- [ ] **Q10** `/api/shows` donne-t-il les titres (API-PATHE.md §7) ?
+- [x] **Q8** Écran en bas, comme sur la page officielle (comparé le 2026-12-23, salle 1)
+- [x] **Q9** `www.pathe.fr/api/…` répond bien au service worker : le bouton « Voir les places » ouvre l'écran (2026-12-23)
+- [x] **Q10** `/api/shows` donne les vrais titres, avec accents et ponctuation (2026-12-23)
 - [ ] **Q7** Plus tard : comparer Odysseum avec d'autres Pathé de Montpellier ; alerte « places libérées »

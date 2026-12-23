@@ -1,102 +1,76 @@
-# pathe-seances
+# Pathé Séances
 
-> Une **extension de navigateur** pour Pathé : on choisit un film et un cinéma, les séances s'affichent à gauche, et le **plan de salle en direct** à droite. On change de séance en un clic, et on voit tout de suite les places libres ou si c'est complet.
-> Cinéma visé en priorité : **Pathé Odysseum (Montpellier)**.
+Trouver des places **côte à côte** au cinéma, sans ouvrir chaque séance une par une.
 
-**Statut : v0.1, extension codée et testée sur un faux serveur Pathé, dans Chromium et Firefox. Elle n'a pas encore tourné sur le vrai site.** Avant de t'y fier, fais la [vérification sur le vrai site](docs/TESTS.md#vérification-sur-le-vrai-site) (5 minutes).
+On choisit un film, un cinéma et un nombre de places. L'extension regarde toutes les séances et dit lesquelles conviennent, où sont les places, et lesquelles prendre.
 
-![L'écran, avec des données de test](docs/captures/ecran.png)
+![Les séances à gauche, le plan de la salle à droite](docs/captures/ecran.png)
 
-*Capture faite avec des données inventées.*
+<p>
+  <img src="docs/captures/telephone-liste.png" width="260" alt="La liste des séances sur téléphone" />
+  <img src="docs/captures/telephone-plan.png" width="260" alt="Le plan de la salle sur téléphone" />
+</p>
+
+*Images faites avec des données inventées.*
+
+## Ce qu'elle fait
+
+- **Places côte à côte**, de 1 à 6 : chaque séance dit s'il y en a assez, et si elles sont bien placées.
+- **Tous les jours d'un coup** : 87 séances sur deux semaines vérifiées en 32 secondes.
+- **Plan de la salle en direct**, avec les places conseillées. Il se met à jour tout seul.
+- **Tous les cinémas Pathé** de France.
+- **Réservation sur le site officiel** : un bouton ouvre la bonne séance. L'extension ne réserve et n'achète jamais rien.
 
 ## Installer
 
-Il faut [Node.js](https://nodejs.org) 22 ou plus.
+| Appareil | Navigateurs |
+|---|---|
+| Ordinateur | Chrome, Edge, Opera, Brave, Firefox |
+| Android | Firefox |
+| iPhone et iPad | Safari, avec l'application gratuite Userscripts |
 
-```bash
-npm install
-```
-
-**Chrome, Edge ou Brave**
-
-```bash
-npm run build
-```
-
-1. Ouvre `chrome://extensions` et active le **mode développeur**.
-2. « Charger l'extension non empaquetée », puis choisis le dossier `.output/chrome-mv3`.
-
-**Firefox** (140 ou plus)
-
-```bash
-npm run build:firefox
-```
-
-1. Ouvre `about:debugging#/runtime/this-firefox`.
-2. « Charger un module complémentaire temporaire », puis choisis `.output/firefox-mv3/manifest.json`.
-
-Firefox retire l'extension à chaque redémarrage, car elle n'est pas signée par Mozilla.
+Marche à suivre pour chacun : **[docs/INSTALLATION.md](docs/INSTALLATION.md)**.
 
 ## Utiliser
 
-- **Icône de l'extension**, ou **Alt+Maj+P** : ouvre l'écran sur ton dernier cinéma (Odysseum au départ) et ton dernier film. Sur une page `s.pathe.fr`, l'écran s'ouvre et se ferme sur place.
-- **« Voir les places »** : bouton ajouté en bas à droite des pages film de `www.pathe.fr`.
-- **↑ / ↓** changent de séance, **Échap** ferme l'écran.
-- **« Réserver cette séance »** te rend la page officielle Pathé, sur la bonne séance.
+- Clique sur **« Voir les places »**, en bas à droite d'une page film de [pathe.fr](https://www.pathe.fr). Sur ordinateur, l'icône de l'extension ou **Alt+Maj+P** marchent aussi, depuis n'importe quelle page.
+- **↑ / ↓** changent de séance, **Échap** revient en arrière puis ferme.
 
-| Problème | Que faire |
+| Message | Que faire |
 |---|---|
 | « Pathé limite les requêtes » | L'extension s'arrête 5 minutes, puis « Réessayer » se réactive. C'est voulu. |
-| L'icône n'arrive jamais à ouvrir l'écran | Ouvre toi-même une réservation sur pathe.fr, puis clique sur l'icône depuis cette page. |
-| « Pathé a changé le format de ses réponses » | Le détail technique dit quel champ a changé : à corriger dans `src/lib/pathe/schemas.ts`. |
+| « Pathé a changé le format de ses réponses » | L'extension est à mettre à jour. |
+| L'icône n'arrive pas à ouvrir l'écran | Ouvre une réservation sur pathe.fr, puis clique sur l'icône depuis cette page. |
 
 ## Développer
+
+Il faut [Node.js](https://nodejs.org) 22 ou plus, puis `npm install`.
 
 | Commande | Effet |
 |---|---|
 | `npm run dev` / `dev:firefox` | Navigateur de test, rechargé à chaque modification. **Appelle le vrai Pathé** |
-| `npm test` | Tests unitaires et tests de l'écran |
-| `npm run test:e2e` | Builds, puis tests dans de vrais navigateurs, sur un faux Pathé |
-| `npm run typecheck` | Vérification des types |
-| `npm run lint:firefox` | Validateur officiel de Mozilla |
-| `npm run format` | Mise en forme (Prettier) |
+| `npm run build:all` | Extension Chrome, extension Firefox et script pour iPhone, dans `.output/` |
+| `npm test` | Tests rapides |
+| `npm run test:e2e` | Tests dans de vrais navigateurs, sur un faux Pathé |
+| `npm run typecheck` · `npm run format` | Types · mise en forme |
 
-Détails dans [docs/TESTS.md](docs/TESTS.md).
-
-## Pourquoi
-
-Sur pathe.fr, pour savoir combien de places il reste à une séance, il faut ouvrir la réservation séance par séance. Ici, on veut **un seul écran** :
-
-```
-┌───────────────────────────────────────────────────────────────┐
-│ [ Odysseum ▼ ]  [ Film ▼ ]   [ Mer 2 | Jeu 3 | Ven 4 | … ]     │
-├────────────────────────┬──────────────────────────────────────┤
-│ 19:30  Salle 9   VF 92%│               ÉCRAN                  │
-│▶22:15  Salle 16  VF  1%│   ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ● ● ○  │
-│ 21:15  IMAX  VOST  60% │   ○ ○     ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○    │
-│ 20:00  4DX   VF COMPLET│   ♿ ♿ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ♿ ♿      │
-│                        │   141 libres / 143   [Réserver →]    │
-└────────────────────────┴──────────────────────────────────────┘
-```
-
-## Pourquoi une extension et pas un site
-
-- Le plan de salle vient de `s.pathe.fr`, qui est protégé par **Akamai Bot Manager** : un serveur reçoit **403**. Son `robots.txt` contient en plus `Disallow: /`.
-- Dans **ton** navigateur, sur `s.pathe.fr`, le plan se charge normalement. Une extension s'exécute exactement là.
-- Les CGU Pathé autorisent l'usage **personnel et privé**, et interdisent d'intégrer le contenu dans un site tiers. Une extension perso respecte ces deux règles.
-
-## Documentation
-
-| Fichier | Contenu |
+| Document | Contenu |
 |---|---|
-| [docs/API-PATHE.md](docs/API-PATHE.md) | **Les API Pathé testées** : cinémas, séances, jeton, plan de salle |
-| [docs/PLAN.md](docs/PLAN.md) | Feuille de route par phases |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Extension MV3 : découpage, flux, cache |
-| [docs/TESTS.md](docs/TESTS.md) | Tests automatiques, et **vérification à faire sur le vrai site** |
-| [docs/UI.md](docs/UI.md) | Écran unique, états, interactions |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Décisions et questions ouvertes |
-| [docs/LEGAL.md](docs/LEGAL.md) | CGU Pathé, robots.txt, garde-fous |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Découpage du code, appels à Pathé, cache |
+| [UI](docs/UI.md) | Règles de l'écran, sur ordinateur et téléphone |
+| [API-PATHE](docs/API-PATHE.md) | Les API de Pathé, telles qu'observées |
+| [TESTS](docs/TESTS.md) | Tests automatiques et vérification sur le vrai site |
+| [DECISIONS](docs/DECISIONS.md) · [PLAN](docs/PLAN.md) | Pourquoi c'est fait ainsi · ce qui reste |
+| [LEGAL](docs/LEGAL.md) | Conditions d'utilisation de Pathé, et règles qu'on s'impose |
+
+## Pourquoi pas un site internet
+
+Le plan des salles n'est lisible que depuis un navigateur ouvert sur le site de Pathé, et ses conditions interdisent de reprendre son contenu sur un autre site. Une extension tourne chez toi, à ta demande, pour ton usage.
 
 ## Avertissement
 
-Projet personnel, **non affilié à Pathé**. Il utilise des endpoints non documentés qui peuvent changer sans préavis. L'achat se fait toujours sur pathe.fr. Voir [docs/LEGAL.md](docs/LEGAL.md).
+Projet personnel, **non affilié à Pathé**. Il s'appuie sur des API non documentées, qui peuvent changer sans prévenir.
+
+## Licence
+
+[MIT](LICENSE)

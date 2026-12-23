@@ -1,66 +1,63 @@
-# UI / UX
+# Interface
 
 ## Principe
 
-**Un seul écran**, injecté par l'extension sur `s.pathe.fr`. On ne navigue pas entre des pages, et changer de séance est instantané.
+Une seule question : **où y a-t-il N places côte à côte, et quand ?** Tout l'écran y répond, sans changer de page.
+
+![L'écran](captures/ecran.png)
 
 ## Parcours
 
-1. On clique sur l'icône de l'extension (ou Alt+Maj+P), ou sur « Voir les places » dans une page film de `www.pathe.fr`. L'écran s'ouvre directement, sans popup, sur le **dernier cinéma** (Odysseum au départ).
-2. **Cinéma** : sélecteur avec recherche ; le dernier choisi est mémorisé.
-3. **Film** : films ayant des séances, triés par prochaine séance, avec recherche. Un film choisi qui ne passe pas dans le cinéma est signalé, il n'est pas remplacé en silence.
-4. **Jour** : onglets Aujourd'hui, Demain, puis les jours suivants (d'après `shows[slug].days`).
-5. **Gauche** : la liste des séances, avec leur jauge. **Droite** : le plan de la séance sélectionnée, par défaut la prochaine séance non complète. Une fois choisie, elle reste affichée même si elle se remplit.
-6. Clic ou ↑/↓ sur une séance : seul le panneau droit change.
-7. Le bouton **« Réserver cette séance »** ferme notre panneau et laisse la page officielle Pathé, sur la bonne séance.
+1. **« Voir les places »** sur une page film, ou l'icône. L'écran s'ouvre sur le dernier cinéma et le dernier nombre de places.
+2. **Combien de places côte à côte**, de 1 à 6. Changer ce nombre ne redemande rien à Pathé.
+3. **Un jour, ou « Tous les jours »**. Chaque jour vérifié affiche combien de séances conviennent.
+4. **La liste** répond pour chaque séance. La première qui convient est déjà ouverte.
+5. **Le plan** montre les places conseillées, en jaune.
+6. **« Réserver cette séance »** rend la page officielle, sur la bonne séance.
 
-## Wireframe
+## La liste
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│ Pathé Séances  [Odysseum ▼]  [Violent Night 2 ▼]                      │
-│                [Mer 2] [Jeu 3] [Ven 4] [Sam 5] …          [✕ Fermer] │
-├────────────────────────────┬─────────────────────────────────────────┤
-│ SÉANCES        VF VOST IMAX│  22:15 · Salle 16 · VF · Confort        │
-│                            │  ───────────── ÉCRAN ─────────────      │
-│  17:30 Salle 16 · VF       │   A ○○○○○○○○○○○○○○●●○                   │
-│        ▓▓▓▓▓▓▓▓░ 89%       │   B ○○  ○○○○○○○○○○○○                    │
-│  19:50 Salle 9 · VF        │   …                                     │
-│        █████████ COMPLET   │   H ♿♿○○○○○○○○○○♿♿                     │
-│ ▶22:15 Salle 16 · VF       │                                         │
-│        ░░░░░░░░░ 1%        │   ○ libre  ● pris  ♿ PMR                 │
-│                            │   141 places libres / 143               │
-│                            │   Mis à jour il y a 30 s  [↻]           │
-│                            │        [ Réserver cette séance → ]      │
-└────────────────────────────┴─────────────────────────────────────────┘
-```
+| Réponse | Sens |
+|---|---|
+| **✓ 2 côte à côte** · bien placées, en vert | Au centre, ni trop près ni tout au fond |
+| **✓ 2 côte à côte** · plutôt devant, tout devant, sur le côté, tout au fond, en blanc | Il y en a, mais ce ne sont pas les meilleures |
+| **Places séparées**, en orange | Il reste des places, jamais assez l'une à côté de l'autre |
+| **COMPLET**, en rouge | Plus rien, ou ventes fermées par Pathé |
 
-## Liste des séances (gauche)
+- La barre montre la part de la salle encore **libre**.
+- Filtres : Bien placées, VF, VOST, IMAX, 4DX, Dès 18 h. Sauf le premier, ils n'apparaissent que s'ils séparent vraiment les séances affichées.
+- « Tous les jours » ne montre que les séances qui conviennent. La recherche affiche son avancement et peut s'arrêter.
+- Une séance est passée à la **fin des ventes**, donc souvent un peu après son début. Les séances passées sont repliées.
+- Le badge PMR n'apparaît que s'il distingue des séances : Pathé le met presque partout.
 
-- Heure en gros, salle, badges (VF/VOST, IMAX, 4DX, PMR, Confort).
-- Une **jauge** `occupés / capacité`, alimentée par `/seating`. Couleurs : vert < 50 %, orange 50–85 %, rouge > 85 %, **COMPLET** quand il reste 0 place libre.
-- Tant que la jauge n'est pas chargée : squelette, ou « … ».
-- Séances passées masquées (« Séances passées (3) » repliable). Une séance est passée à la **fin des ventes** (`reservabilityEnd`), donc souvent un peu après son début.
-- Filtres rapides : VF, VOST, IMAX, 4DX. VF et VOST se combinent en « ou », version et format en « et ». Seuls les filtres utiles ce jour-là s'affichent.
-- Un `status` autre que `available` est affiché tel quel, en orange : on ne connaît pas encore ces valeurs (Q1).
+![Tous les jours d'un coup](captures/tous-les-jours.png)
 
-## Plan de salle (droite)
+## Le plan
 
-- Une grille `rowCount × colCount` dessinée en SVG ; les cases vides sont les allées. L'écran est en bas et la rangée d'indice 0 en haut. **À vérifier sur le vrai site** (Q8) : le wireframe ci-dessus le montre en haut. Ça se change avec la constante `SCREEN` de `src/ui/SeatMap.tsx`.
-- États : libre (contour), pris (plein avec ×), PMR ♿, accompagnateur (A), autre type de siège (★, type brut dans l'infobulle). Ils sont distincts **par la forme**, pas seulement par la couleur.
-- Total des places libres, dont les places PMR, heure de mise à jour et bouton ↻.
-- Rafraîchissement automatique toutes les 2 min, seulement si l'onglet est visible.
-- **Pas de sélection de siège** : on ne réserve pas dans notre interface.
+- L'écran est en bas, comme sur la page officielle.
+- L'état d'un siège se lit à sa **forme**, pas seulement à sa couleur : coche, contour, petit rond pointillé (trop isolé), croix.
+- Mise à jour toutes les 2 min si l'onglet est visible.
+- Aucun siège n'est cliquable : on ne réserve pas ici.
 
-## États
+## Téléphone
+
+Sous 840 px de large, la liste occupe tout l'écran et le plan s'ouvre par-dessus. Le bouton **Retour** du téléphone revient à la liste.
+
+## Règles suivies
+
+- **WCAG 2.2, niveau AA** : textes contrastés à 4,5:1, jamais la couleur seule, tout au clavier, annonces pour les lecteurs d'écran, pas de défilement horizontal.
+- **Au doigt** : cibles de 44 px au moins, champs en 16 px pour que l'iPhone ne zoome pas.
+- **Rien ne saute** : une séance choisie le reste, même si elle se remplit.
+- **Attente** : un squelette, puis un avancement et un bouton « Arrêter » au-delà de 10 s.
+- **Une impasse propose toujours une suite** : un autre jour, une place de moins, toutes les places.
+- La question du nombre de places vient en premier, comme le conseille [l'étude de Baymard sur la billetterie](https://baymard.com/research-articles/event-ticketing-ux-research-launch).
+
+## Erreurs
 
 | État | Affichage |
 |---|---|
-| Chargement | Squelettes |
-| Aucune séance ce jour | Message, avec un lien vers le prochain jour qui a des séances |
-| Erreur `www` | Bandeau « Programme Pathé indisponible » et bouton Réessayer |
-| 401 sur le plan | On renouvelle le jeton une fois, puis on réessaie |
-| 403 ou 429 | « Pathé limite les requêtes, réessaie dans quelques minutes ». Pause de 5 min, commune à tous les onglets, puis bouton Réessayer. **Pas de nouvel essai automatique** |
+| Pas de réponse, ou erreur de Pathé | Un bandeau dit ce qui manque, avec « Réessayer » |
+| 401 sur le plan | On renouvelle le jeton une fois, sans rien montrer |
+| 403 ou 429 | « Pathé limite les requêtes », avec l'heure de reprise. **Pas de nouvel essai automatique** |
 | Format inattendu | « Pathé a changé le format de ses réponses », avec les champs en cause |
 | Aucune page à ouvrir | Une page de l'extension explique pourquoi |
-| Séance complète | Badge COMPLET, plan entièrement « pris » |

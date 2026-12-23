@@ -56,7 +56,7 @@ Liste de tous les cinémas Pathé (environ 380 Ko).
 | `time` / `endTime` | Heure locale (Paris), sans fuseau |
 | `version` | `vf`, `vost`… |
 | `tags` | `4dx`, `imax`, `pmr`, `confort_peugeot`, `GPXP`… (badges) |
-| `status` | Toujours `available` sur les 85 séances observées. Les autres valeurs (complet ?) sont **à observer** |
+| `status` | `available`, ou `soldout` quand Pathé a fermé les ventes, même s'il reste un siège isolé libre sur le plan |
 | `auditoriumName` | `1`…`17`, `IMAX`, `4DX` |
 | `auditoriumCapacity` | **Capacité de la salle** (chaîne de caractères) |
 | `refCmd` | Lien de réservation : `V{cinemaId}S{sessionId}`. **C'est la clé pour le plan de salle** |
@@ -112,12 +112,15 @@ Même jeton.
   "seats":[{"rowIndex":0,"seatIndex":14},{"rowIndex":0,"seatIndex":15}],"duoToSoloActivated":false}]
 ```
 - **La source la plus légère pour la jauge** : `seatsOccupied` et la liste des sièges pris.
+- ⚠️ `seats` vaut **`null`** (et non `[]`) tant qu'aucune place n'est vendue (observé le 2026-12-23).
 - **Places libres = capacité − `seatsOccupied`.** Le site affichait « **141 places libres** » pour 143 − 2 : ça concorde.
 
-## 7. Titres des films : `GET https://www.pathe.fr/api/shows` ⚠️ non vérifié
+- ⚠️ `/map` marque parfois **plus** de sièges pris que `/seating` : 6 de plus sur une séance sur sept comparées le 2026-12-23. Sans doute des places en cours d'achat. La liste n'utilise que `/seating` ; `/map` la corrige dès qu'on ouvre la séance.
+
+## 7. Titres des films : `GET https://www.pathe.fr/api/shows`
 
 L'API du §2 ne donne que le **slug** (`violent-night-2-48744`), sans titre. L'extension en tire « Violent night 2 », sans accents.
-Pour avoir les vrais titres, elle demande une fois par jour `/api/shows`, en attendant `[{slug, title}]` ou `{shows: [{slug, title}]}`. **Cet endpoint n'a pas été observé pendant l'analyse** : s'il n'existe pas ou a une autre forme, l'extension garde les titres tirés du slug, sans message d'erreur.
+Pour avoir les vrais titres, elle demande une fois par jour `/api/shows`, en attendant `[{slug, title}]` ou `{shows: [{slug, title}]}`. Vérifié le 2026-12-23 : l'extension y lit bien les titres. S'il disparaît ou change de forme, elle garde les titres tirés du slug, sans message d'erreur.
 
 ## Ce qui a été vérifié
 
