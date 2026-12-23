@@ -69,7 +69,7 @@ Puis, dans la console d'une page `s.pathe.fr` : `document.dispatchEvent(new Even
 
 **Firefox, même jour :** le bouton apparaît sur la page film ; la liste, le plan et les places conseillées s'affichent (étapes 1, 3 et 4).
 
-**Autres cinémas, Chrome, même jour :** la liste et le plan s'affichent à la Comédie, au Palace, à La Villette et à Massy. À la Comédie, mêmes sièges et même nombre de places que la page officielle (salle 2, 77). À Massy et à La Villette, l'extension conseillait deux moitiés de canapés différents : corrigé et couvert par les tests, **à revoir sur le vrai site**.
+**Autres cinémas, Chrome, même jour :** la liste et le plan s'affichent à la Comédie, au Palace, à La Villette et à Massy. À la Comédie, mêmes sièges et même nombre de places que la page officielle (salle 2, 77). À Massy et à La Villette, l'extension conseillait deux moitiés de canapés différents : corrigé, puis revérifié. Mêmes sièges pris que la page officielle dans les deux salles, et même nombre de places à La Villette (IMAX, 290). À Massy, l'extension en compte une de moins (206 au lieu de 207) : la capacité annoncée par Pathé (233) est inférieure d'un siège au plan.
 
 **Restent à voir :** l'icône (étape 8), les étapes 2 et 5 à 8 dans Firefox, et de vrais téléphones.
 
