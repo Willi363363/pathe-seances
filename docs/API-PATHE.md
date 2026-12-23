@@ -3,6 +3,8 @@
 Analyse faite le **2026-12-02** sur le Pathé Odysseum (Montpellier), en observant les requêtes du site et en les rejouant.
 **Rien n'est documenté par Pathé : chaque point peut casser sans prévenir.**
 
+> **2026-12-23 :** trois requêtes `curl` depuis un serveur cloud, dont `www.pathe.fr/api/cinemas`, ont toutes reçu **403**. Les « ✅ 200 » en `curl` ci-dessous datent du 2026-12-02, depuis une autre connexion : ne pas compter dessus. L'extension n'appelle Pathé que depuis le navigateur.
+
 ## Vue d'ensemble
 
 | Domaine | Rôle | Accès hors navigateur (`curl`) | CORS |
@@ -111,6 +113,11 @@ Même jeton.
 ```
 - **La source la plus légère pour la jauge** : `seatsOccupied` et la liste des sièges pris.
 - **Places libres = capacité − `seatsOccupied`.** Le site affichait « **141 places libres** » pour 143 − 2 : ça concorde.
+
+## 7. Titres des films : `GET https://www.pathe.fr/api/shows` ⚠️ non vérifié
+
+L'API du §2 ne donne que le **slug** (`violent-night-2-48744`), sans titre. L'extension en tire « Violent night 2 », sans accents.
+Pour avoir les vrais titres, elle demande une fois par jour `/api/shows`, en attendant `[{slug, title}]` ou `{shows: [{slug, title}]}`. **Cet endpoint n'a pas été observé pendant l'analyse** : s'il n'existe pas ou a une autre forme, l'extension garde les titres tirés du slug, sans message d'erreur.
 
 ## Ce qui a été vérifié
 

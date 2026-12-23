@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Pathé Séances : ouverture impossible</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        text-align: center;
+        font:
+          17px/1.5 system-ui,
+          sans-serif;
+        color: #f2f3f7;
+        background: #14161c;
+      }
+      p {
+        max-width: 34em;
+        margin: 0 24px 16px;
+      }
+      a {
+        color: #ffc72c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Impossible d'ouvrir l'écran</h1>
+    <p id="raison"></p>
+    <p><a href="https://www.pathe.fr/">Aller sur pathe.fr</a></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

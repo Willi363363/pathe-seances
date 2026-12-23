@@ -9,76 +9,85 @@ C'est la seule option qui respecte les trois contraintes à la fois :
 
 ## Stack
 
-- **WXT** (framework d'extensions, Vite, MV3, Chrome et Firefox depuis une seule base)
-- **TypeScript strict**, **Preact** (léger) ou React, **Tailwind**
-- **Zod** pour valider les réponses Pathé : si leur format change, on a une erreur claire
-- **Vitest** pour les tests, avec des fixtures JSON anonymisées
+WXT (Chrome et Firefox, MV3) · TypeScript strict · Preact · CSS simple en Shadow DOM · Zod · Vitest · Playwright.
 
 ## Où s'exécute quoi
 
 ```
-s.pathe.fr/fr/V3335S…/booking          ← page de réservation officielle
-  └─ content script (notre extension)
-       ├─ injecte un panneau plein écran (Shadow DOM, pour ne pas casser leur CSS)
-       ├─ fetch www.pathe.fr/api/…        (cinémas, films, séances : CORS OK)
-       ├─ POST /oauth/api/jwt/token        (jeton anonyme, même origine)
-       └─ GET  /api/seatmap/…/map + /seating  (plan, même origine)
+www.pathe.fr/films/…                     tout onglet
+  └─ www-pathe.content.ts                  └─ icône ou Alt+Maj+P
+       bouton « Voir les places »               │
+              │  message « open »               │
+              └───────────────┬─────────────────┘
+                              ▼
+                       background.ts
+          cherche une séance du film sur www.pathe.fr/api,
+          puis ouvre sa page de réservation avec #pathe-seances?film=…
+                              ▼
+            s.pathe.fr/fr/V3335S…/booking      ← page officielle, intacte dessous
+              └─ s-pathe.content/index.tsx     ← écran plein page, en Shadow DOM
+                   ├─ www.pathe.fr/api/…       (CORS ouvert)
+                   └─ s.pathe.fr/api/…         (même origine)
 ```
 
-**Point d'entrée :** un bouton de l'extension (ou un raccourci clavier) ouvre `https://s.pathe.fr/fr/V{cinemaId}S{sessionId}/booking` pour la séance choisie, ou la dernière vue. Le content script prend alors le relais et affiche notre écran par-dessus. Un bouton « Fermer » rend la page officielle, pour finir l'achat normalement.
-
-> Variante possible : un bouton « Voir les places » injecté sur les pages film et cinéma de `www.pathe.fr`, qui ouvre `s.pathe.fr` avec notre panneau.
+- L'écran a besoin d'une page `s.pathe.fr`, quelle qu'elle soit. La séance de cette page n'a pas d'importance : on peut ensuite tout parcourir sans recharger.
+- Le film demandé voyage dans le **fragment** de l'adresse, qui n'est jamais envoyé à Pathé. Le content script le lit au tout début du chargement, puis le retire.
+- Les appels à `s.pathe.fr` attendent que la page officielle ait fini de se charger.
+- « Réserver » ferme l'écran si la page est déjà la bonne, sinon va sur la page officielle de la séance.
+- Sur une page `s.pathe.fr`, l'icône ouvre et ferme l'écran sur place.
 
 ## Découpage
 
 ```
 src/
   entrypoints/
-    s-pathe.content.ts      # content script sur https://s.pathe.fr/*
-    popup/                  # petite popup : choix du cinéma par défaut, ouvrir l'écran
-  lib/pathe/
-    www.ts                  # cinemas(), shows(cinema), showtimes(film, cinema, date)
-    seatmap.ts              # token() en cache 2 h, map(cinemaId, sessionId), seating(…)
-    schemas.ts              # Zod
-    normalize.ts            # brut → types du domaine
-    tags.ts                 # tags → badges (VF, VOST, IMAX, 4DX, PMR, Confort…)
-    ids.ts                  # parse refCmd → { cinemaId, sessionId }
-  lib/cache.ts              # cache mémoire et chrome.storage.session avec TTL
+    background.ts              icône, raccourci, ouverture de la bonne page
+    s-pathe.content/           l'écran, sur s.pathe.fr
+    www-pathe.content.ts       le bouton, sur www.pathe.fr
+    erreur/                    page affichée si aucune séance ne peut être ouverte
+  lib/
+    http.ts                    seul passage vers Pathé : file, arrêt sur 403/429, Zod
+    queue.ts                   une requête à la fois, 500 ms au moins entre deux
+    cache.ts  store.ts         cache avec durée de vie ; mémoire ou stockage de l'extension
+    clock.ts                   heure de Paris, libellés de jours
+    opening.ts                 quelle page ouvrir, et avec quel film
+    prefs.ts  errors.ts  messages.ts
+    pathe/
+      schemas.ts               forme attendue des réponses       ← à corriger si Pathé change
+      normalize.ts             réponses → types du domaine
+      www.ts  seatmap.ts       clients des deux domaines
+      types.ts  ids.ts  tags.ts
   ui/
-    App.tsx  CinemaPicker.tsx  FilmPicker.tsx  DayTabs.tsx
-    ShowtimeList.tsx  ShowtimeRow.tsx  OccupancyBar.tsx
-    SeatMap.tsx  SeatLegend.tsx
-tests/fixtures/             # réponses Pathé anonymisées
+    App.tsx                    l'écran : état et disposition
+    hooks.ts                   chargements, jauges, plan et son rafraîchissement
+    Combobox.tsx  ShowtimeList.tsx  SeatPanel.tsx  SeatMap.tsx  ErrorNotice.tsx
 ```
 
-## Types du domaine
+## Calcul des places libres
 
-```ts
-interface Cinema   { slug: string; id: string /* "3335" */; name: string; city: string; }
-interface Film     { slug: string; title: string; posterUrl?: string; }
-interface Showtime {
-  cinemaId: string; sessionId: string;      // extraits de refCmd
-  filmSlug: string; startsAt: string; endsAt: string;
-  version: string; badges: string[];
-  auditorium: string; capacity: number;
-  bookingUrl: string;                        // refCmd
-  occupied?: number;                         // rempli par /seating
-}
-type SeatState = "free" | "taken" | "wheelchair" | "none";
-interface Seat { row: number; col: number; label: string; type: string; state: SeatState; companion: boolean; }
-interface SeatMap { sessionId: string; room: string; rows: number; cols: number; capacity: number; free: number; seats: Seat[]; fetchedAt: string; }
-```
+`libres = seatsTotalCount − occupés`, où `occupés` est le plus grand des deux nombres suivants : `seatsOccupied` (`/seating`), et le nombre de sièges marqués pris par `/map` **ou** `/seating`. Un statut de siège inconnu compte comme pris. `seatsAvailable` n'est jamais utilisé, car il ne descend pas avec les ventes.
+
+Avant d'ouvrir le plan, la jauge de la liste utilise `auditoriumCapacity − seatsOccupied`.
 
 ## Flux et budget d'appels
 
 | Action | Appels | Cache |
 |---|---|---|
-| Ouvrir l'écran | `cinemas` (une fois par jour), `shows` | 24 h, puis 1 h |
-| Choisir film et jour | 1 × `showtimes` | 10 min |
-| Jauges de la liste de gauche | 1 × `seating` **par séance du jour affichée**, de façon séquentielle, au plus une requête toutes les 500 ms | 2 min |
-| Cliquer une séance | 1 × `map` | 2 min |
-| Jeton | 1 × `token` | 2 h |
+| Ouvrir depuis l'icône ou le bouton | `shows` du cinéma, puis 1 à 4 × `showtimes` | voir ci-dessous |
+| Ouvrir l'écran | `shows` du cinéma, titres | 1 h, 24 h |
+| Ouvrir le sélecteur de cinéma | `cinemas` (380 Ko, donc jamais avant) | 24 h |
+| Choisir film et jour | 1 × `showtimes` | 10 min, en mémoire |
+| Jauges de la liste | 1 × `seating` par séance à venir affichée, une après l'autre | 2 min, en mémoire |
+| S'arrêter sur une séance (200 ms) | 1 × `map`, et `seating` s'il n'est plus en cache | 2 min, en mémoire |
+| Rafraîchissement du plan affiché, toutes les 2 min | `map` + `seating` | — |
+| Jeton | 1 × `token`, renouvelé une fois après un 401 | 2 h, en mémoire |
 
-- Pour un film qui a 6 séances dans la journée, ça fait environ 8 appels. **On ne charge jamais les jauges de tous les films** d'un coup.
-- Pas de rafraîchissement en arrière-plan quand l'onglet est caché.
-- Si on reçoit un 403 ou un 429, on arrête, on affiche « Pathé limite les requêtes » et on n'insiste pas.
+- **On ne charge jamais les jauges de tous les films.**
+- Pas de rafraîchissement quand l'onglet est caché, ni après une erreur.
+- Au premier **403 ou 429**, tout s'arrête pendant 5 min, dans tous les onglets, même après un rechargement. Ensuite, c'est à l'utilisateur de cliquer sur « Réessayer ».
+
+La file d'appels est propre à chaque onglet ; la pause et le catalogue sont partagés.
+
+## Permissions
+
+`storage` (préférences, catalogue, pause), et l'accès à `www.pathe.fr` et `s.pathe.fr`. Rien d'autre.

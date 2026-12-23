@@ -26,9 +26,10 @@
 
 1. **Usage personnel.** Pas de publication sur le Chrome Web Store ou sur AMO sans en reparler ; le repo GitHub reste privé.
 2. **Aucun serveur** ne parle à Pathé. Pas de proxy, pas de crawl, pas de rotation d'IP, pas d'usurpation d'empreinte navigateur, pas de « solveur » Akamai.
-3. **Appels à la demande**, avec un budget et un cache (voir ARCHITECTURE.md). Rien en arrière-plan.
+   Les tests automatiques utilisent un faux serveur local, jamais le vrai site.
+3. **Appels à la demande**, avec un budget et un cache (voir ARCHITECTURE.md). Rien en arrière-plan : le service worker n'agit qu'après un clic, et seulement sur `www.pathe.fr`.
 4. Si on reçoit un **403 ou un 429**, on **s'arrête** et on prévient l'utilisateur, sans insister.
 5. **Jamais** de sélection de siège ni de création de commande par l'extension : lecture seule.
 6. L'achat se fait **toujours sur la page officielle**.
-7. Pas d'archivage des données (pas d'historique de remplissage stocké durablement).
+7. Pas d'archivage des données (pas d'historique de remplissage stocké durablement). Le jeton, les plans et les places prises restent en mémoire ; seuls le catalogue (24 h au plus) et tes préférences sont écrits sur le disque.
 8. Si Pathé demande l'arrêt, on arrête.

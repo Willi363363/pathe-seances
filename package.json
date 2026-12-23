@@ -1,0 +1,43 @@
+{
+  "name": "pathe-seances",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Séances et plan de salle en direct pour les cinémas Pathé (usage personnel)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "wxt build && wxt build -b firefox && vitest run -c vitest.e2e.config.ts",
+    "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3",
+    "format": "prettier --write .",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@testing-library/preact": "^3.2.6",
+    "@types/node": "^26.6.12",
+    "happy-dom": "^21.0.4",
+    "playwright": "1.63.0",
+    "prettier": "^3.10.3",
+    "selfsigned": "^5.5.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "web-ext": "^10.10.0",
+    "wxt": "^0.21.5"
+  },
+  "prettier": {
+    "printWidth": 100
+  }
+}
